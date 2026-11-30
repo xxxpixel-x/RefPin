@@ -56,7 +56,7 @@ describe('shared translator', () => {
 
   it('扩展阅读器也不会将扩展配置写入文件', async () => {
     vi.resetModules();
-    vi.doMock('../../config/runtime', () => ({ IS_EXTENSION_PAGE: true }));
+    vi.doMock('../../config/runtime', () => ({ IS_EXTENSION_PAGE: true, IS_DESKTOP: false }));
     const get = vi.fn();
     vi.stubGlobal('chrome', { storage: { local: { get } } });
     try {

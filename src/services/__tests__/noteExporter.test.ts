@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { annotationDoc } from '../../engine/__tests__/fixtures';
 import { recropPageRegion } from '../../engine/assetExtractor';
-import { buildStoredZip, buildStudyNotesMarkdown, crc32, exportStudyPackZip, type StudyNotes } from '../noteExporter';
+import { buildStoredZip, buildStudyNotesMarkdown, crc32, exportStudyNotesMarkdown, exportStudyPackZip, type StudyNotes } from '../noteExporter';
+import * as platformApi from '../../platform';
 import { setLocale } from '../../i18n/core';
 
 vi.mock('../../engine/assetExtractor', () => ({ recropPageRegion: vi.fn() }));
@@ -103,6 +104,15 @@ describe('local study notes', () => {
     const entries = await extract(create.mock.calls[0][0] as Blob);
     expect([...entries.keys()]).toEqual(['notes.md', 'assets/01-diagram.png']);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('另存为使用 UTF-8 Markdown，取消 ZIP 保存不返回成功计数', async () => {
+    const save = vi.spyOn(platformApi, 'saveFile').mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+    expect(await exportStudyNotesMarkdown(notes)).toBe(true);
+    const [name, bytes] = save.mock.calls[0];
+    expect(name).toBe('A-Paper-RefPin-Notes.md');
+    expect(new TextDecoder().decode(bytes as Uint8Array)).toContain('MHA');
+    expect(await exportStudyPackZip(notes, null)).toBeNull();
   });
 
   it('packs byte-accurate Unicode STORE entries including empty files', async () => {

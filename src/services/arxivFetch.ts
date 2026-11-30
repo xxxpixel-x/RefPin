@@ -1,5 +1,6 @@
 import { IS_EXTENSION_PAGE } from '../config/runtime';
 import { LocalizedError, message } from '../i18n/core';
+import { platform, fetchRemote } from '../platform';
 
 export interface PaperLocation { pdfUrl: string; displayName: string; canonicalAbsUrl?: string }
 const arxivId = /^(?:\d{4}\.\d{4,5}|[a-z][a-z.-]+\/\d{7})(?:v[1-9]\d*)?$/i;
@@ -74,7 +75,7 @@ export function isPdfBytes(bytes: Uint8Array) {
 }
 
 export async function fetchPdfBytes(url: string, signal: AbortSignal): Promise<Uint8Array> {
-  const response = await fetch(url, { signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
+  const response = await fetchRemote(url, { signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer' });
   if (!response.ok || !response.body || Number(response.headers.get('content-length')) > MAX_REMOTE_PDF_BYTES) {
     await response.body?.cancel();
     throw new Error('PDF unavailable');
@@ -142,7 +143,7 @@ export async function openRemotePdf(paper: PaperLocation, signal: AbortSignal, p
     if (!url) throw new LocalizedError(message('remote.extensionInvalid'));
     let response: Response;
     try {
-      response = await fetch(url.href, { signal, credentials: url.protocol === 'http:' || url.protocol === 'https:' ? 'include' : 'omit' });
+      response = await fetchRemote(url.href, { signal, credentials: url.protocol === 'http:' || url.protocol === 'https:' ? 'include' : 'omit' });
     } catch (error) {
       signal.throwIfAborted();
       if (url.protocol === 'file:') throw new LocalizedError(message('panel.fileAccess'));
@@ -156,7 +157,7 @@ export async function openRemotePdf(paper: PaperLocation, signal: AbortSignal, p
     return new File([blob], paper.displayName, { type: 'application/pdf' });
   }
   if (!parsePaperLocation(paper.pdfUrl)) throw new Error('Invalid PDF address');
-  if (!proxyPrefix && isBridgePdfUrl(paper.pdfUrl)) {
+  if (platform.extensionBridge && !proxyPrefix && isBridgePdfUrl(paper.pdfUrl)) {
     const pong = await requestBridge('REFPIN_EXT_PING', '', signal, 800);
     if (pong.ok) {
       const reply = await requestBridge('REFPIN_EXT_FETCH_PDF', paper.pdfUrl, signal, 32000);

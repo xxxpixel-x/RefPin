@@ -1,6 +1,7 @@
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { recropPageRegion } from '../engine/assetExtractor';
 import { t } from '../i18n/core';
+import { saveFile } from '../platform';
 import { pinTitle } from '../i18n/pinTitle';
 import type { CitationBacklink, GlossaryEntry, Highlight, PinnedItem } from '../types/paper';
 import { compareHighlightPosition } from '../utils/highlights';
@@ -170,6 +171,14 @@ function safeName(value: string) {
   return Array.from(clean).slice(0, 56).join('').replace(/^-+|-+$/g, '') || 'Paper';
 }
 
+function exportName(notes: StudyNotes, extension: string) {
+  return safeName(notes.fileName.replace(/\.pdf$/i, '')) + '-RefPin-Notes.' + extension;
+}
+
+export function exportStudyNotesMarkdown(notes: StudyNotes) {
+  return saveFile(exportName(notes, 'md'), utf8.encode(buildStudyNotesMarkdown(notes)));
+}
+
 // Only the source images of explicitly exported HTML pins are read. Notes stay on device.
 async function packImage(url: string, signal?: AbortSignal) {
   const inline = /^data:image\/(webp|png|jpeg|gif);base64,(.+)$/i.exec(url);
@@ -224,16 +233,6 @@ export async function exportStudyPackZip(notes: StudyNotes, pdfDoc: PDFDocumentP
   }
   signal?.throwIfAborted();
   entries.unshift({ name: 'notes.md', data: utf8.encode(buildStudyNotesMarkdown(notes, images)) });
-  const url = URL.createObjectURL(buildStoredZip(entries));
-  const anchor = document.createElement('a');
-  try {
-    anchor.href = url;
-    anchor.download = safeName(notes.fileName.replace(/\.pdf$/i, '')) + '-RefPin-Notes.zip';
-    document.body.append(anchor);
-    anchor.click();
-  } finally {
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
-  }
-  return missing;
+  const saved = await saveFile(exportName(notes, 'zip'), buildStoredZip(entries));
+  return saved ? missing : null;
 }

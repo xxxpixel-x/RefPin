@@ -1,4 +1,5 @@
 import { IS_EXTENSION_PAGE } from '../../config/runtime';
+import { platform } from '../../platform';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ExternalLink, Loader2 } from 'lucide-react';
 import { describeError, formatMessage, message, t, type DisplayMessage } from '../../i18n';
@@ -6,7 +7,7 @@ import { openRemotePdf, parsePaperLocation, publicHttpsUrl, type PaperLocation }
 
 interface Props {
   initialArxiv?: string;
-  onOpenFile: (file: File) => void;
+  onOpenFile: (file: File, paper: PaperLocation) => void;
   onConsumeLink?: () => void;
 }
 
@@ -33,7 +34,7 @@ export function RemotePaperInput({ initialArxiv, onOpenFile, onConsumeLink }: Pr
     const timer = setTimeout(() => controller.abort(), 45000);
     try {
       const file = await openRemotePdf(paper, controller.signal, prefix);
-      if (!controller.signal.aborted) onOpenFile(file);
+      if (!controller.signal.aborted) onOpenFile(file, paper);
     } catch (reason) {
       if (active.current === controller) {
         setError(describeError(reason, message('panel.fetchFailed')));
@@ -80,13 +81,13 @@ export function RemotePaperInput({ initialArxiv, onOpenFile, onConsumeLink }: Pr
     </form>
     {invalid && <p role="alert" className="mt-2 text-xs text-paper-goldtext">{t(IS_EXTENSION_PAGE ? 'remote.extensionInvalid' : 'remote.invalid')}</p>}
     {failed && <div className="mt-2 rounded-lg border border-paper-border bg-paper-card p-3 text-xs text-paper-muted">
-      <p role="status">{IS_EXTENSION_PAGE ? formatMessage(error) : t('remote.help')}</p>
+      <p role="status">{IS_EXTENSION_PAGE ? formatMessage(error) : t(platform.extensionBridge ? 'remote.help' : 'remote.directFailed')}</p>
       <div className="mt-2 flex flex-wrap gap-3 text-paper-goldtext">
         {/^https?:/.test(failed.pdfUrl) && <a href={failed.pdfUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1">
           {t('remote.download', { host: new URL(failed.pdfUrl).hostname })}<ExternalLink size={11} /></a>}
-        {!IS_EXTENSION_PAGE && <a href="https://github.com/xxxpixel-x/RefPin/releases/latest" target="_blank" rel="noreferrer">{t('remote.install')}</a>}
+        {platform.extensionBridge && <a href="https://github.com/xxxpixel-x/RefPin/releases/latest" target="_blank" rel="noreferrer">{t('remote.install')}</a>}
       </div>
-      {!IS_EXTENSION_PAGE && <details className="mt-3"><summary className="cursor-pointer">{t('remote.proxy')}</summary>
+      {platform.extensionBridge && <details className="mt-3"><summary className="cursor-pointer">{t('remote.proxy')}</summary>
         <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={e => {
           e.preventDefault();
           const prefix = proxy.trim();

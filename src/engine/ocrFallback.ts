@@ -4,14 +4,9 @@ import workerPath from 'tesseract.js/dist/worker.min.js?url';
 import corePath from 'tesseract.js-core/tesseract-core-lstm.wasm.js?url';
 import { textLinesFromRow, type TextBox } from './pdfLoader';
 import type { TextLine } from './types';
+import { platform } from '../platform';
+import { revision, models } from './ocrModels.json';
 
-const modelRoot = (import.meta.env.VITE_OCR_MODEL_BASE_URL ||
-  'https://cdn.jsdelivr.net/gh/naptha/tessdata@806cd9adc8c6e8abc11c782db1818c990576bebc/4.0.0_fast').replace(/\/$/, '');
-// 固定版本 tessdata_fast 的压缩包。自托管时（VITE_OCR_MODEL_BASE_URL）须提供同样的文件。
-const models = [
-  { code: 'chi_sim', bytes: 1730011, sha256: '3aa140069a09796b8cb8d3ccd0c052e8ed67f20cddb24b70ffa3344b3b94346b' },
-  { code: 'eng', bytes: 1984273, sha256: '18c1ac52b75e35d44735fb6c2a60acfaf23033524653200738e98f0243edb75b' },
-];
 const modelBytes = models.reduce((sum, model) => sum + model.bytes, 0);
 
 interface OcrLine {
@@ -60,13 +55,15 @@ async function sha256Hex(data: Uint8Array) {
 /** 缓存固定版本的压缩文件。只在用户启动 OCR 后调用，下载中断时不会写入半个模型。 */
 export async function loadOcrModels(signal: AbortSignal, report: (percent: number) => void) {
   signal.throwIfAborted();
-  const cache = await caches.open('refpin-ocr-models');
+  const modelRoot = (import.meta.env.VITE_OCR_MODEL_BASE_URL || (platform.bundledOcr ? './ocr-models' :
+    'https://cdn.jsdelivr.net/gh/naptha/tessdata@' + revision + '/4.0.0_fast')).replace(/\/$/, '');
+  const cache = platform.bundledOcr ? undefined : await caches.open('refpin-ocr-models');
   const langs = [];
   let received = 0;
   for (const { code, bytes, sha256 } of models) {
     const url = modelRoot + '/' + code + '.traineddata.gz';
     signal.throwIfAborted();
-    const cached = await cache.match(url);
+    const cached = await cache?.match(url);
     const hit = cached && new Uint8Array(await cached.arrayBuffer());
     if (hit?.length === bytes && await sha256Hex(hit) === sha256) {
       received += bytes;
@@ -93,7 +90,7 @@ export async function loadOcrModels(signal: AbortSignal, report: (percent: numbe
     signal.throwIfAborted();
     // 长度和 SHA-256 都必须与固定版本一致，被替换或截断的模型不会写入缓存。
     if (offset !== bytes || await sha256Hex(data) !== sha256) throw new Error('Unexpected OCR model');
-    await cache.put(url, new Response(data));
+    await cache?.put(url, new Response(data));
     langs.push({ code, data });
     received += bytes;
   }

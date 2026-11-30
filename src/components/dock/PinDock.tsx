@@ -64,6 +64,7 @@ interface PinDockProps {
   onRename: (id: string, title: string) => void;
   onMove: (id: string, direction: -1 | 1) => void;
   onExport?: (mode: 'copy' | 'zip') => void;
+  onSaveMarkdown?: () => void;
   exporting?: boolean;
   onClear: () => void;
 }
@@ -137,7 +138,7 @@ export function PinDock({
   onResetCrop,
   onOpenLightbox,
   onRename,
-  onMove: move, onExport, exporting,
+  onMove: move, onExport, onSaveMarkdown, exporting,
   onClear,
 }: PinDockProps) {
   const enabled = useReaderStore(state => state.autoSyncEnabled);
@@ -530,6 +531,8 @@ export function PinDock({
                 {(['copy', 'zip'] as const).map(mode => <button key={mode} type="button"
                   className="block w-full rounded px-3 py-2 text-left text-xs text-paper-ink hover:bg-paper-bg"
                   onClick={() => { setExportMenu(false); onExport(mode); }}>{t(mode === 'copy' ? 'notes.copy' : 'notes.zip')}</button>)}
+                {onSaveMarkdown && <button type="button" className="block w-full rounded px-3 py-2 text-left text-xs text-paper-ink hover:bg-paper-bg"
+                  onClick={() => { setExportMenu(false); onSaveMarkdown(); }}>{t('notes.saveMarkdown')}</button>}
               </div>}
             </div>}
             {!poppedOut && !bottomDrawer && <div className="flex items-center rounded-md border border-paper-border/80 bg-paper-card/80 p-0.5">

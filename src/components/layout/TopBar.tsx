@@ -42,7 +42,7 @@ interface TopBarProps {
   onToggleDrawer: () => void;
   onToggleDock?: () => void;
   onReset: () => void;
-  onOpenFile: (file: File) => void;
+  onPickFile: () => void;
 }
 
 // Shared look for the bordered toolbar buttons; labels never wrap and hide on narrow windows.
@@ -77,7 +77,7 @@ export function TopBar({
   onToggleDrawer,
   onToggleDock,
   onReset,
-  onOpenFile,
+  onPickFile,
 }: TopBarProps) {
   const ruler = useReaderStore(state => state.readingRulerEnabled);
   const [pageInput, setPageInput] = useState('');
@@ -163,21 +163,10 @@ export function TopBar({
             <span className="rounded bg-paper-goldbg px-1 font-mono text-xs text-paper-goldtext">{pinCount}</span>
           </button>
         )}
-        <label className={clsx(toolButton, 'cursor-pointer focus-within:border-paper-gold')} title={t('reader.switchFile')}>
+        <button type="button" onClick={onPickFile} className={toolButton} title={t('reader.switchFile')} aria-label={t('reader.switchFile')}>
           <FileUp className="h-3.5 w-3.5" />
           <span className="hidden xl:inline">{t('reader.switchFile')}</span>
-          <input
-            type="file"
-            accept="application/pdf"
-            aria-label={t('reader.switchFile')}
-            className="sr-only"
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) onOpenFile(file);
-              event.target.value = '';
-            }}
-          />
-        </label>
+        </button>
         <SettingsMenu onBackup={onBackup} onPalette={onPalette} onShowShortcuts={onShowShortcuts} onReplayCoach={onReplayCoach} />
         <button type="button" onClick={onReset} title={t('reader.home')} aria-label={t('reader.home')} className={iconButton}>
           <Home size={15} />

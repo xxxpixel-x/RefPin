@@ -2,6 +2,7 @@ import { LocalizedError, message } from '../i18n/core';
 import type { LocalizedMessage } from '../i18n/types';
 import { browserModelReady, chatCompletionsUrl, translationFailure, type TranslateConfig, type TranslateTargetLang } from './translator';
 import type { EvidenceLocation } from './explanationContext';
+import { fetchRemote } from '../platform';
 
 export const MAX_CONTEXT_LENGTH = 4800;
 type Emit = (delta: string) => void;
@@ -38,7 +39,7 @@ function instruction(lang: TranslateTargetLang) {
 
 export async function streamChatExplanation(config: TranslateConfig, text: string, signal: AbortSignal, emit: Emit) {
   if (!explanationService(config)) throw new LocalizedError(message('explain.configure'));
-  const response = await fetch(chatCompletionsUrl(config.apiBaseUrl).toString(), {
+  const response = await fetchRemote(chatCompletionsUrl(config.apiBaseUrl).toString(), {
     method: 'POST', signal, redirect: 'error', credentials: 'omit',
     headers: { 'Content-Type': 'application/json', ...(config.apiKey && { Authorization: 'Bearer ' + config.apiKey }) },
     body: JSON.stringify({ model: config.model, stream: true, messages: [

@@ -1,4 +1,5 @@
 import { IS_EXTENSION_PAGE } from './config/runtime';
+import { onOpenFile, pickPdf, platform, readPdfByPath, type PickedPdf } from './platform';
 import { extensionPdfUrl, openRemotePdf, parsePaperLocation, type PaperLocation } from './services/arxivFetch';
 import { LocalizedError, describeError, formatMessage, message, useI18n, type DisplayMessage } from './i18n';
 import { pinTitle } from './i18n/pinTitle';
@@ -9,7 +10,7 @@ import clsx from 'clsx';
 import { LandingView } from './components/landing/LandingView';
 import { CommandPalette } from './components/layout/CommandPalette';
 import { ShortcutHelp } from './components/layout/ShortcutHelp';
-import { buildStudyNotesMarkdown, exportStudyPackZip } from './services/noteExporter';
+import { buildStudyNotesMarkdown, exportStudyNotesMarkdown, exportStudyPackZip } from './services/noteExporter';
 import { TopBar } from './components/layout/TopBar';
 import { ReadingBackupDialog } from './components/layout/ReadingBackupDialog';
 import type { BackupAction } from './components/layout/SettingsMenu';
@@ -38,7 +39,7 @@ import { usePaperTranslation } from './services/usePaperTranslation';
 import { NARROW_DOCK_QUERY, useReaderStore, visibleDockCollapsed } from './store/useReaderStore';
 import { SAMPLES, getSampleById } from './config/samples';
 import {
-  deletePaperArchive, listRecentPapers, loadPaperArchive, loadPdfBlob,
+  deletePaperArchive, listRecentPapers, loadPaperArchive, reopenArchivedPdf,
   MAX_PDF_BYTES, mergePaperArchives, savePaperArchive, savePdfBlob,
 } from './storage/paperDb';
 import type {
@@ -65,6 +66,8 @@ interface FallbackPreviewState {
 interface ArchiveSession {
   scrollTop: number;
   sampleId?: string;
+  localPath?: string;
+  remoteUrl?: string;
   openedAt: number;
   savedHighlights: Highlight[];
   saving?: Promise<boolean>;
@@ -193,6 +196,7 @@ export default function App() {
     const session = archiveSession.current;
     const archive = {
       paperHash: state.paperHash, fileName: state.fileName, sampleId: session.sampleId,
+      localPath: session.localPath, remoteUrl: session.remoteUrl,
       numPages: state.numPages, lastPage: state.currentPage, lastScrollTop: session.scrollTop,
       scale: state.scale, lastOpenedAt: session.openedAt, pinnedItems: state.pinnedItems, highlights: state.highlights,
     };
@@ -276,7 +280,7 @@ export default function App() {
     });
   }, [showToast]);
 
-  const handleExport = useCallback(async (mode: 'copy' | 'zip', host: Window = window) => {
+  const handleExport = useCallback(async (mode: 'copy' | 'markdown' | 'zip', host: Window = window) => {
     const notes = useReaderStore.getState();
     if (!notes.pdfDoc || exportInProgress.current) return;
     const signal = openControllerRef.current?.signal;
@@ -287,8 +291,12 @@ export default function App() {
       } else {
         exportInProgress.current = true;
         setExporting(true);
-        const count = await exportStudyPackZip(notes, notes.pdfDoc, signal);
-        showToast(count ? message('notes.partial', { count }) : message('notes.saved'));
+        if (mode === 'markdown') {
+          if (await exportStudyNotesMarkdown(notes)) showToast(message('notes.markdownSaved'));
+        } else {
+          const count = await exportStudyPackZip(notes, notes.pdfDoc, signal);
+          if (count !== null) showToast(count ? message('notes.partial', { count }) : message('notes.saved'));
+        }
       }
     } catch { if (!signal?.aborted) showToast(message(mode === 'copy' ? 'notes.copyFailed' : 'notes.failed')); }
     finally { exportInProgress.current = false; setExporting(false); }
@@ -329,7 +337,7 @@ export default function App() {
   );
 
   const openPaper = useCallback(
-    async (input: string | File | PaperArchive | PaperLocation, name: string, startPage?: number, sample?: SamplePaperMeta, replay = false) => {
+    async (input: string | PickedPdf | PaperArchive | (PaperLocation & { file?: File }), name: string, startPage?: number, sample?: SamplePaperMeta, replay = false) => {
       useOnboarding.getState().close();
       coachSession.current = { sample, replay };
       // 扩展示例仍使用本地 PDF 缓存，示例入口身份与归档方式独立。
@@ -361,20 +369,26 @@ export default function App() {
         signal.throwIfAborted();
         const url = typeof input === 'string' ? input : 'pdfUrl' in input ? input.pdfUrl : null;
         const fromCache = typeof input !== 'string' && 'paperHash' in input;
+        const localPath = typeof input === 'object' && 'path' in input ? input.path : fromCache ? input.localPath : undefined;
         let file: Blob | string | undefined;
-        if (fromCache) file = await loadPdfBlob(input.paperHash);
-        else if (typeof input === 'object' && 'pdfUrl' in input) file = await openRemotePdf(input, signal);
+        if (fromCache) file = await reopenArchivedPdf(input, signal);
+        else if (typeof input === 'object' && 'path' in input) file = await readPdfByPath(input.path);
+        else if (typeof input === 'object' && 'pdfUrl' in input) file = input.file ?? await openRemotePdf(input, signal);
         else if (IS_EXTENSION_PAGE && typeof input === 'string') file = await openRemotePdf({ pdfUrl: input, displayName: name }, signal);
         else file = input;
         signal.throwIfAborted();
         if (!file) throw new LocalizedError(message('archive.cacheMissing'));
         // Snapshot the local file before pdf.js takes ownership of the ArrayBuffer.
-        const cacheBlob = !fromCache && file instanceof Blob && file.size <= MAX_PDF_BYTES
+        const cacheBlob = !platform.pathArchives && !fromCache && file instanceof Blob && file.size <= MAX_PDF_BYTES
           ? new Blob([file], { type: 'application/pdf' }) : null;
         const source = typeof file === 'string' ? file : await file.arrayBuffer();
         // Keep existing sample archives addressable when the hosting subpath changes.
         const sampleKey = sampleId && typeof source === 'string' ? '/samples/' + source.split('/').pop() : source;
         const { doc, paperHash } = await loadReaderPdf(source, name, signal, sampleKey);
+        if (localPath && fromCache && paperHash !== input.paperHash) {
+          await doc.destroy();
+          throw new LocalizedError(message('archive.pathChanged', { name }));
+        }
         const archive = await loadPaperArchive(paperHash);
         if (signal.aborted) {
           void doc.destroy().catch(() => {});
@@ -384,6 +398,8 @@ export default function App() {
         setFitOnOpen(!archive?.scale);
         const scrollTop = requestedPage ? undefined : archive?.lastScrollTop;
         archiveSession.current = {
+          localPath: localPath ?? undefined,
+          remoteUrl: platform.pathArchives && typeof input === 'object' && 'pdfUrl' in input ? input.pdfUrl : archive?.remoteUrl,
           sampleId: sampleId ?? archive?.sampleId, scrollTop: scrollTop ?? 0,
           openedAt: Math.max(Date.now(), archive?.lastOpenedAt ?? 0),
           savedHighlights: archive?.highlights ?? [],
@@ -451,34 +467,42 @@ export default function App() {
   }, [openPaper]);
 
   const handleOpenFile = useCallback(
-    (file: File) => {
+    (file: PickedPdf, paper?: PaperLocation) => {
       if (!file.name.toLowerCase().endsWith('.pdf')) {
         setBootError(message('reader.choosePdf'));
         return;
       }
-      void openPaper(file, file.name);
+      void openPaper(platform.pathArchives && paper && file instanceof File ? { ...paper, file } : file, file.name);
     },
     [openPaper],
   );
 
+  const handlePickFile = useCallback(async () => {
+    try {
+      const file = await pickPdf();
+      if (file) handleOpenFile(file);
+    } catch {
+      if (useReaderStore.getState().pdfDoc) showToast(message('reader.openFailed'));
+      else setBootError(message('reader.openFailed'));
+    }
+  }, [handleOpenFile, showToast]);
+
   useEffect(() => {
-    if (!('launchQueue' in window)) return;
-    const queue = window.launchQueue as { setConsumer: (consumer: (params: { files?: FileSystemFileHandle[] }) => void) => void };
     let active = true;
     let latest = 0;
-    queue.setConsumer(async ({ files }) => {
-      const handle = files?.find(item => item.kind === 'file' && /\.pdf$/i.test(item.name));
-      if (!active || !handle) return;
+    // 安装的 PWA 提供 launchQueue 句柄，桌面窗口提供已获授权的路径。
+    const unsubscribe = onOpenFile(async source => {
       const request = ++latest;
+      if (!('getFile' in source)) { handleOpenFile(source); return; }
       const previous = openControllerRef.current;
       try {
-        const file = await handle.getFile();
+        const file = await source.getFile();
         if (active && request === latest && previous === openControllerRef.current) handleOpenFile(file);
       } catch (error) {
         if (active && request === latest && previous === openControllerRef.current) setBootError(describeError(error, message('reader.openFailed')));
       }
-    });
-    return () => { active = false; };
+    }, () => setBootError(message('reader.openFailed')));
+    return () => { active = false; unsubscribe(); };
   }, [handleOpenFile]);
 
   const handleSelectSample = useCallback(
@@ -932,6 +956,7 @@ export default function App() {
           initialArxiv={sharedArxiv}
           onConsumeLink={consumeLink}
           onOpenFile={handleOpenFile}
+          onPickFile={handlePickFile}
           onSelectSample={handleSelectSample}
           recent={recent}
           onOpenRecent={entry => {
@@ -982,6 +1007,7 @@ export default function App() {
       onRename={(id, title) => useReaderStore.getState().renamePinnedItem(id, title)}
       onMove={(id, delta) => useReaderStore.getState().movePinnedItem(id, delta === -1 ? 'up' : 'down')}
       onExport={mode => handleExport(mode, popoutWindow ?? window)}
+      onSaveMarkdown={platform.nativeSave ? () => handleExport('markdown') : undefined}
       exporting={exporting}
       onClear={handleClearPins}
     />
@@ -1019,7 +1045,7 @@ export default function App() {
         onToggleDrawer={() => useReaderStore.getState().setDrawerOpen(!drawerOpen)}
         onToggleDock={popoutWindow ? undefined : () => useReaderStore.getState().toggleDockCollapsed()}
         onReset={handleReset}
-        onOpenFile={(file) => void handleOpenFile(file)}
+        onPickFile={handlePickFile}
       />
 
       {(parseError || bootError || translation.error) && (

@@ -4,6 +4,7 @@ import type { ScannedPaper } from '../../engine/parsePaper';
 import type { OcrProgress } from '../../engine/ocrFallback';
 import { useI18n } from '../../i18n';
 import { useReaderStore } from '../../store/useReaderStore';
+import { platform } from '../../platform';
 
 interface Props {
   doc: PDFDocumentProxy;
@@ -57,8 +58,9 @@ export function OcrBanner({ doc, paper, documentSignal, onComplete }: Props) {
     }
   }
 
-  let status = t('reader.scanned', { count: paper.pending.size });
-  if (notice) status = t(notice, { count: paper.pending.size });
+  let status = t(platform.bundledOcr ? 'ocr.scannedOffline' : 'reader.scanned', { count: paper.pending.size });
+  if (notice) status = platform.bundledOcr && notice === 'ocr.modelsFailed'
+    ? t('ocr.bundledModelsFailed') : t(notice, { count: paper.pending.size });
   if (progress?.stage === 'models') status = t('ocr.models', { percent: progress.percent });
   if (progress?.stage === 'initializing') status = t('ocr.initializing');
   if (progress?.stage === 'page') status = t('ocr.page', { page: progress.page, percent: progress.percent,
@@ -67,7 +69,7 @@ export function OcrBanner({ doc, paper, documentSignal, onComplete }: Props) {
     <span role="status">{status}</span>
     <button type="button" className="rounded border border-paper-goldborder bg-paper-goldbg px-2.5 py-1 font-medium"
       onClick={progress ? () => active.current?.abort() : start}>
-      {t(progress ? 'common.cancel' : notice ? 'ocr.resume' : 'ocr.start')}
+      {t(progress ? 'common.cancel' : notice ? 'ocr.resume' : platform.bundledOcr ? 'ocr.enable' : 'ocr.start')}
     </button>
   </div>;
 }

@@ -53,7 +53,7 @@ const MODEL_HASHES: Record<number, string> = {
 const hexBytes = (hex: string) => new Uint8Array(hex.match(/../g)!.map(pair => parseInt(pair, 16)));
 
 describe('OCR 缓存与调度', () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.restoreAllMocks(); });
   /** 测试用的假模型只有长度正确；按长度返回固定版本的 SHA-256，tampered 时返回错误摘要。 */
   function stubDigest(tampered = false) {
     vi.stubGlobal('crypto', { subtle: { digest: async (_: string, data: Uint8Array) =>
@@ -85,6 +85,19 @@ describe('OCR 缓存与调度', () => {
     fetchModel.mockRejectedValue(new Error('offline'));
     expect((await loadOcrModels(signal, progress)).map(x => x.code)).toEqual(['chi_sim', 'eng']);
     expect(fetchModel).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['./ocr-models', './resources/ocr'])('桌面从包内 %s 读取中英文模型，无需浏览器缓存', async root => {
+    const { fetchModel } = setup();
+    vi.stubGlobal('caches', undefined);
+    vi.stubEnv('VITE_OCR_MODEL_BASE_URL', root);
+    vi.stubGlobal('window', { location: { protocol: 'http:' }, __TAURI_INTERNALS__: {} });
+    vi.resetModules();
+    const ocr = await import('../ocrFallback');
+    const result = await ocr.loadOcrModels(new AbortController().signal, vi.fn());
+    expect(result.map(lang => lang.code)).toEqual(['chi_sim', 'eng']);
+    expect(fetchModel.mock.calls.map(([url]) => url)).toEqual(
+      ['chi_sim', 'eng'].map(code => root + '/' + code + '.traineddata.gz'));
   });
 
   it('内容被替换的模型即使长度一致也会被拒绝，且不写入缓存', async () => {

@@ -136,6 +136,8 @@ export type PersistedPinnedItem = Pick<PinnedItem,
 export interface PaperArchive {
   paperHash: string;
   fileName: string;
+  localPath?: string | null;
+  remoteUrl?: string;
   sampleId?: string;
   numPages: number;
   lastPage: number;

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Languages, Loader2, Settings, Square } from 'lucide-react';
 import clsx from 'clsx';
 import { IS_EXTENSION_PAGE } from '../../config/runtime';
+import { platform } from '../../platform';
 import { formatMessage, message, t, type DisplayMessage } from '../../i18n';
 import type { PaperTranslationController } from '../../services/usePaperTranslation';
 import { TranslateConnectionTest } from './TranslateConnectionTest';
@@ -306,7 +307,7 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
                     : 'text-paper-muted hover:text-paper-ink',
                 )}
               >
-                {t('translate.free')}
+                {t(platform.browserAI ? 'translate.free' : 'translate.freeOnline')}
               </button>
               <button
                 type="button"

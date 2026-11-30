@@ -1,4 +1,5 @@
 import { parseReferenceFields } from '../engine/referenceParser';
+import { fetchRemote } from '../platform';
 import type { ReferenceEntry } from '../types/paper';
 
 export interface ScholarMetadata {
@@ -159,7 +160,7 @@ export async function lookupScholarMetadata(ref: ReferenceEntry, signal?: AbortS
       const path = doi ? '/' + (source === 'openalex' ? 'https://doi.org/' : '') + doi.split('/').map(encodeURIComponent).join('/') :
         '?' + new URLSearchParams(source === 'openalex' ? { search: title, 'per-page': '3' } :
           { 'query.bibliographic': title, rows: '3' }).toString();
-      const response = await fetch(api + path, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const response = await fetchRemote(api + path, { signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
       if (!response.ok) continue;
       const body = await response.json();
       const candidates: Candidate[] = source === 'openalex'

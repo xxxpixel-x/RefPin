@@ -12,9 +12,11 @@ describe('paper archives', () => {
       lastScrollTop: 762, scale: 1.25, lastOpenedAt: 15, hasCachedPdf: true,
       pinnedItems: [{ id: 'f1', title: 'F1', kind: 'figure' as const, pageNumber: 2, cropRect: mark.rects[0], createdAt: 1 }],
     };
-    expect(migratePaperArchive(legacy)).toStrictEqual({ ...legacy, highlights: [] });
+    expect(migratePaperArchive(legacy)).toStrictEqual({ ...legacy, highlights: [], localPath: null });
     const current = { ...legacy, highlights: [mark] };
-    expect(migratePaperArchive(current)).toStrictEqual(current);
+    expect(migratePaperArchive(current)).toStrictEqual({ ...current, localPath: null });
+    const native = { ...current, localPath: 'C:\\论文\\paper.pdf', hasCachedPdf: false };
+    expect(migratePaperArchive(native)).toStrictEqual(native);
   });
 
   it('merges concurrent additions, edits and deletions without reviving untouched marks', () => {

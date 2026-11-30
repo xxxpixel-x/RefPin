@@ -1,9 +1,9 @@
 import { LocalizedError, message } from '../i18n/core';
 import type { Highlight, PaperArchive, PersistedPinnedItem, PinnedItem } from '../types/paper';
+import { platform, readPdfByPath } from '../platform';
+import { openRemotePdf, parsePaperLocation } from '../services/arxivFetch';
 
-export const MAX_PDF_BYTES = 15 * 1024 * 1024;
-const ARCHIVE_LIMIT = 30;
-const PDF_LIMIT = 5;
+export const { archives: ARCHIVE_LIMIT, pdfs: PDF_LIMIT, pdfBytes: MAX_PDF_BYTES } = platform.limits;
 
 export function stripPinnedItemForStorage(item: PinnedItem): PersistedPinnedItem {
   const { id, kind, title, subtitle, textPreview, pageNumber, cropRect, originalCropRect, collapsed, reference, createdAt } = item;
@@ -27,7 +27,7 @@ export function computeLruEvictions(
 type LegacyArchive = Omit<PaperArchive, 'highlights'> & { highlights?: Highlight[] };
 
 export function migratePaperArchive(archive: LegacyArchive): PaperArchive {
-  return { ...archive, highlights: archive.highlights ?? [] };
+  return { ...archive, localPath: archive.localPath ?? null, highlights: archive.highlights ?? [] };
 }
 
 // 只应用本次阅读会话改动的条目，滚动或缩放触发的保存也能保留其他窗口的批注。
@@ -46,7 +46,7 @@ export function mergeHighlightChanges(stored: Highlight[], previous: Highlight[]
 let connection: Promise<IDBDatabase> | undefined;
 function openDatabase() {
   connection ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open('refpin.papers', 2);
+    const request = indexedDB.open('refpin.papers', 3);
     let blocked = false;
     request.onblocked = () => {
       blocked = true;
@@ -57,12 +57,12 @@ function openDatabase() {
         request.result.createObjectStore('archives', { keyPath: 'paperHash' });
         const blobs = request.result.createObjectStore('pdfBlobs', { keyPath: 'paperHash' });
         blobs.createIndex('lastOpenedAt', 'lastOpenedAt');
-      } else if (event.oldVersion === 1) {
+      } else if (event.oldVersion < 3) {
         const rows = request.transaction!.objectStore('archives').openCursor();
         rows.onsuccess = () => {
           const cursor = rows.result;
           if (!cursor) return;
-          if (!cursor.value.highlights) cursor.update(migratePaperArchive(cursor.value));
+          cursor.update(migratePaperArchive(cursor.value));
           cursor.continue();
         };
       }
@@ -138,12 +138,28 @@ export function listRecentPapers(): Promise<PaperArchive[]> {
   return readAllPaperArchives().catch(() => []);
 }
 
+export async function reopenArchivedPdf(archive: PaperArchive, signal: AbortSignal) {
+  if (platform.pathArchives) {
+    if (archive.localPath) return readPdfByPath(archive.localPath);
+    if (archive.remoteUrl) {
+      const paper = parsePaperLocation(archive.remoteUrl);
+      if (paper) return openRemotePdf(paper, signal);
+    }
+  }
+  return loadPdfBlob(archive.paperHash);
+}
+
 export function planArchiveImport(existing: PaperArchive[], incoming: PaperArchive[]) {
   const local = new Map(existing.map(row => [row.paperHash, row]));
   const merged = new Map(local);
   for (const row of incoming) {
     const previous = merged.get(row.paperHash);
-    if (!previous || row.lastOpenedAt > previous.lastOpenedAt) merged.set(row.paperHash, row);
+    if (!previous || row.lastOpenedAt > previous.lastOpenedAt) {
+      // 备份可跨设备；路径和带查询参数的来源地址只沿用本机档案。
+      const { localPath: _path, remoteUrl: _url, ...metadata } = row;
+      merged.set(row.paperHash, { ...metadata, ...(previous?.localPath && { localPath: previous.localPath }),
+        ...(previous?.remoteUrl && { remoteUrl: previous.remoteUrl }) });
+    }
   }
   const evicted = computeLruEvictions([...merged.values()], ARCHIVE_LIMIT);
   for (const key of evicted) merged.delete(key);
@@ -179,13 +195,16 @@ export function savePaperArchive(archive: Omit<LegacyArchive, 'hasCachedPdf'>, p
       }
       return true;
     }
-    if (sampleId) blobs.delete(paperHash);
-    const hasCachedPdf = !sampleId && (await result(blobs.getKey(paperHash))) !== undefined;
+    const localPath = archive.localPath ?? stored?.localPath ?? null;
+    const remoteUrl = archive.remoteUrl ?? stored?.remoteUrl;
+    const usesSource = !!(sampleId || localPath || remoteUrl);
+    if (usesSource) blobs.delete(paperHash);
+    const hasCachedPdf = !usesSource && (await result(blobs.getKey(paperHash))) !== undefined;
     let highlights = archive.highlights ?? stored?.highlights ?? [];
     if (stored && previousHighlights && archive.highlights) {
       highlights = mergeHighlightChanges(stored.highlights ?? [], previousHighlights, archive.highlights);
     }
-    archives.put({ ...archive, highlights, hasCachedPdf, pinnedItems: archive.pinnedItems.map(stripPinnedItemForStorage) });
+    archives.put({ ...archive, localPath, remoteUrl, highlights, hasCachedPdf, pinnedItems: archive.pinnedItems.map(stripPinnedItemForStorage) });
     if (await result(archives.count()) > ARCHIVE_LIMIT) {
       const evicted = computeLruEvictions(await result(archives.getAll()), ARCHIVE_LIMIT);
       for (const key of evicted) {
@@ -206,7 +225,7 @@ export function deletePaperArchive(hash: string) {
 }
 
 export async function savePdfBlob(hash: string, blob: Blob, sampleId?: string): Promise<boolean> {
-  if (sampleId || blob.size > MAX_PDF_BYTES) return false;
+  if (platform.pathArchives || sampleId || blob.size > MAX_PDF_BYTES) return false;
   return transact('readwrite', false, async (archives, blobs) => {
     const archive: PaperArchive | undefined = await result(archives.get(hash));
     if (archive?.sampleId) return false;

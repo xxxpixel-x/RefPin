@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <?if $(sys.BUILDARCH)="x86"?>
+    <?define Win64="no"?>
+  <?else?>
+    <?define Win64="yes"?>
+  <?endif?>
+  <Fragment>
+    <DirectoryRef Id="INSTALLDIR">
+      <Component Id="PdfOpenWith" Guid="C10C188C-8E05-43CD-AF3A-AD6985B4603E" Win64="$(var.Win64)">
+        <RegistryValue Root="HKMU" Key="Software\Classes\RefPin.pdf" Type="string" Value="RefPin PDF" KeyPath="yes"/>
+        <RegistryValue Root="HKMU" Key="Software\Classes\RefPin.pdf\DefaultIcon" Type="string" Value="&quot;[INSTALLDIR]refpin.exe&quot;,0"/>
+        <RegistryValue Root="HKMU" Key="Software\Classes\RefPin.pdf\shell\open\command" Type="string" Value="&quot;[INSTALLDIR]refpin.exe&quot; &quot;%1&quot;"/>
+        <RegistryValue Root="HKMU" Key="Software\Classes\.pdf\OpenWithProgids" Name="RefPin.pdf" Type="string" Value=""/>
+      </Component>
+    </DirectoryRef>
+  </Fragment>
+</Wix>

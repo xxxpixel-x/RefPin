@@ -25,11 +25,12 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('阅读档案备份', () => {
   it('往返保留进度、裁切坐标、多段高亮和批注，只输出论文元数据', async () => {
-    vi.mocked(readAllPaperArchives).mockResolvedValue([{ ...row, pinnedItems: [
+    vi.mocked(readAllPaperArchives).mockResolvedValue([{ ...row, localPath: 'D:\\private\\论文.pdf',
+      remoteUrl: 'https://papers.example/p.pdf?token=private', pinnedItems: [
       Object.assign({}, row.pinnedItems[0], { imageUrl: 'data:image/png;base64,xxx' }),
     ] }]);
     const json = JSON.stringify(await createReadingBackup());
-    expect(json).not.toMatch(/data:image|hasCachedPdf|pdfBlobs|translateConfig/);
+    expect(json).not.toMatch(/data:image|hasCachedPdf|pdfBlobs|translateConfig|localPath|remoteUrl|private/);
     expect(JSON.parse(json)).toMatchObject({ format: 'refpin-backup', version: 1, exportedAt: expect.any(String) });
     expect(parseReadingBackup(json).archives).toEqual([{ ...row, hasCachedPdf: false }]);
   });

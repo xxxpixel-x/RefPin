@@ -1,0 +1,7 @@
+{
+  "revision": "806cd9adc8c6e8abc11c782db1818c990576bebc",
+  "models": [
+    { "code": "chi_sim", "bytes": 1730011, "sha256": "3aa140069a09796b8cb8d3ccd0c052e8ed67f20cddb24b70ffa3344b3b94346b" },
+    { "code": "eng", "bytes": 1984273, "sha256": "18c1ac52b75e35d44735fb6c2a60acfaf23033524653200738e98f0243edb75b" }
+  ]
+}

@@ -2,6 +2,7 @@ import type { LocalizedMessage } from '../i18n/types';
 import { IS_EXTENSION_PAGE } from '../config/runtime';
 import { LocalizedError, message } from '../i18n/core';
 import { normalizePdfGlyphs } from '../utils/textCleanup';
+import { platform, fetchRemote } from '../platform';
 
 export type TranslateProvider = 'free' | 'openai';
 export type TranslateTargetLang = 'zh-CN' | 'en';
@@ -30,7 +31,7 @@ export function summarizeTranslateConfig(config: TranslateConfig): TranslateConf
 }
 
 export function canUseExtensionSettings(config: TranslateConfig): boolean {
-  return !IS_EXTENSION_PAGE && !config.webOnly && config.provider === DEFAULT_TRANSLATE_CONFIG.provider;
+  return platform.extensionBridge && !config.webOnly && config.provider === DEFAULT_TRANSLATE_CONFIG.provider;
 }
 
 // The no-setup provider sends paragraphs to a third-party service, so readers acknowledge that once.
@@ -147,7 +148,7 @@ export async function fetchWithTimeout(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...init, signal: controller.signal });
+    return await fetchRemote(url, { ...init, signal: controller.signal });
   } finally {
     clearTimeout(timer);
   }
@@ -252,7 +253,7 @@ export function resetWebFreeState() {
   googleGtxCooldownUntil = 0;
 }
 
-if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && !IS_EXTENSION_PAGE) {
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function' && platform.extensionBridge) {
   window.addEventListener('message', (event: MessageEvent) => {
     if (event.source === window && event.origin === location.origin &&
         event.data?.source === 'refpin-extension' && event.data?.type === 'REFPIN_EXT_READY') {
@@ -277,7 +278,7 @@ function requestExtensionBridge(
 ): Promise<TranslateBridgeReply> {
   return new Promise((resolve) => {
     if (
-      IS_EXTENSION_PAGE ||
+      !platform.extensionBridge ||
       typeof window === 'undefined' ||
       typeof window.postMessage !== 'function' ||
       typeof window.addEventListener !== 'function' ||
@@ -370,6 +371,7 @@ async function translateWithExtensionSettings(texts: string[]): Promise<string[]
 
 /** 只使用已在本机就绪的模型。探测期间不会创建会话或启动下载。 */
 export async function browserModelReady<T>(api: { availability?(options: T): Promise<string> } | undefined, options: T) {
+  if (!platform.browserAI) return false;
   try { return await api?.availability?.(options) === 'available'; }
   catch { return false; }
 }

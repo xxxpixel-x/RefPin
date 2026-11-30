@@ -3,7 +3,8 @@ import { SettingsMenu, type BackupAction } from '../layout/SettingsMenu';
 import { ThemeSwitcher } from '../layout/ThemeSwitcher';
 import { LanguageToggle } from '../../i18n/LanguageToggle';
 import { getLocale, t } from '../../i18n/core';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+import type { PaperLocation } from '../../services/arxivFetch';
 import { ArrowRight, FileText, Pin, Upload, X } from 'lucide-react';
 import clsx from 'clsx';
 import type { PaperArchive, SamplePaperMeta } from '../../types/paper';
@@ -13,7 +14,8 @@ interface LandingViewProps {
   initialArxiv?: string;
   onConsumeLink?: () => void;
   samples: SamplePaperMeta[];
-  onOpenFile: (file: File) => void;
+  onOpenFile: (file: File, paper?: PaperLocation) => void;
+  onPickFile: () => void;
   onSelectSample: (sample: SamplePaperMeta) => void;
   error?: string | null;
   recent?: PaperArchive[];
@@ -36,13 +38,13 @@ export function LandingView({
   onConsumeLink,
   samples,
   onOpenFile,
+  onPickFile,
   onSelectSample,
   error,
   recent = [],
   onOpenRecent,
   onRemoveRecent,
 }: LandingViewProps) {
-  const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
   const [requestedFile, setRequestedFile] = useState('');
 
@@ -64,7 +66,7 @@ export function LandingView({
 
         <button
           type="button"
-          onClick={() => inputRef.current?.click()}
+          onClick={onPickFile}
           onDragOver={(event) => {
             event.preventDefault();
             setDragging(true);
@@ -90,18 +92,6 @@ export function LandingView({
             {t('landing.drop')}
           </span>
         </button>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="application/pdf"
-          className="hidden"
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) onOpenFile(file);
-            event.target.value = '';
-          }}
-        />
-
         <RemotePaperInput initialArxiv={initialArxiv} onConsumeLink={onConsumeLink} onOpenFile={onOpenFile} />
         {error && (
           <p role="alert" className="mt-3 rounded-lg border border-paper-goldborder bg-paper-goldbg px-3 py-2 text-center text-xs text-paper-ink">
@@ -139,13 +129,14 @@ export function LandingView({
             <ul className="divide-y divide-paper-border rounded-xl border border-paper-border bg-paper-card">
               {recent.map(entry => {
                 const sample = samples.find(sample => sample.id === entry.sampleId);
+                const canReopen = sample || entry.hasCachedPdf || entry.localPath || entry.remoteUrl;
                 return <li key={entry.paperHash} className="flex items-center gap-2 px-3">
                   <button type="button" className="group flex min-w-0 flex-1 items-center gap-3 py-3 text-left"
                     onClick={() => {
-                      if (sample || entry.hasCachedPdf) onOpenRecent?.(entry);
+                      if (canReopen) onOpenRecent?.(entry);
                       else {
                         setRequestedFile(entry.fileName);
-                        inputRef.current?.click();
+                        onPickFile();
                       }
                     }}>
                     <FileText size={17} className="shrink-0 text-paper-muted group-hover:text-paper-gold" />
@@ -156,7 +147,7 @@ export function LandingView({
                         <span aria-label={t('archive.pinCount', { count: entry.pinnedItems.length })} className="inline-flex items-center gap-1 rounded bg-paper-bg px-1.5">
                           <Pin size={10} />{entry.pinnedItems.length}
                         </span>
-                        {!sample && !entry.hasCachedPdf && <span>{t('archive.reselect')}</span>}
+                        {!canReopen && <span>{t('archive.reselect')}</span>}
                       </span>
                     </span>
                     <time dateTime={new Date(entry.lastOpenedAt).toISOString()} className="shrink-0 text-xs text-paper-muted">{relativeTime(entry.lastOpenedAt)}</time>
