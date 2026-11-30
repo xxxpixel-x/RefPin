@@ -1,6 +1,9 @@
 node_modules
 dist
 dist-ext
+dist-desktop/
+src-tauri/target/
+src-tauri/gen/
 release
 eval/pdfs/
 # 评测生成的报告，本地查看，不进仓库

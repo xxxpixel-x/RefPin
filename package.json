@@ -5,12 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:desktop": "vite --mode desktop",
     "eval:fetch": "node scripts/fetch-eval-corpus.mjs",
     "eval": "node scripts/eval-citations.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "tsc --noEmit && vite build && node scripts/build-pwa.mjs",
     "build:ext": "tsc --noEmit && node scripts/build-extension.mjs",
+    "build:desktop": "tsc --noEmit && vite build --mode desktop && node scripts/build-desktop.mjs",
+    "tauri": "tauri",
     "pack:ext": "npm run build:ext && node scripts/pack-extension.mjs",
     "preview": "vite preview"
   },
@@ -24,6 +27,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "2.13.0",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
