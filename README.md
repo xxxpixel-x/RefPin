@@ -1,6 +1,6 @@
 # RefPin · v0.5.0
 
-**Keep the figure beside the paragraph that cites it.** RefPin is a local-first academic PDF reader with a Chrome extension that includes a companion side panel and a full-screen workspace. Hover over a citation for a preview, or pin several figures while you follow the argument.
+**Keep the figure beside the paragraph that cites it.** RefPin is a local-first academic PDF reader for the desktop and web, with a Chromium extension for reading alongside a paper’s original page. Hover over a citation for a preview, or pin several figures while you follow the argument.
 
 English | [简体中文](./README.zh-CN.md)
 
@@ -11,8 +11,13 @@ English | [简体中文](./README.zh-CN.md)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-78716C)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-78716C)
 
-> **Want to try the browser extension without installing Node.js?**
-> Download **`RefPin-Extension-v*.zip`** from [**GitHub Releases**](https://github.com/xxxpixel-x/RefPin/releases/latest), unzip it, and open **`INSTALL-GUIDE.html`** for a 3-step visual walkthrough (Windows / macOS / Linux).
+## Quick start
+
+| How you read | Get started |
+| --- | --- |
+| **Desktop** · Local PDFs on Windows, macOS or Linux | Choose a release with desktop installers and download the package for your system. [Desktop downloads](https://github.com/xxxpixel-x/RefPin/releases) |
+| **Online** · iPad, other tablets or Chromebook | Open the reader in your browser and choose a PDF or one of the bundled samples. [Open the web reader](https://xxxpixel-x.github.io/RefPin/) |
+| **Browser extension** · A companion beside the paper in Chrome or Edge | Extract `RefPin-Extension-v*.zip` and open the offline `INSTALL-GUIDE.html` inside. [Download the extension](https://github.com/xxxpixel-x/RefPin/releases/latest) |
 
 ## Why RefPin?
 
@@ -20,7 +25,7 @@ A paragraph mentions Fig. 2, compares it with Table 1, and applies Eq. (3). By t
 
 ## Key features
 
-| In the full reader (web or extension) | What you can do |
+| In the full reader (desktop, web or extension) | What you can do |
 | --- | --- |
 | Dual-path citation recognition | Follow native PDF links and detect citations in the text layer. Patterns cover numeric references such as [14], author–year citations, superscripts, and English and Chinese figure, table, and equation labels. |
 | Hover Peek and glossary | Preview a figure, table, equation, or reference without turning the page. Hover over defined acronyms/symbols or filter **Paper index → Glossary** with mention backlinks and one-click pinning to the dock. |
@@ -46,14 +51,23 @@ On supported paper pages, **Read in RefPin** activates the companion. Dismiss th
 
 | Surface | Platforms and browsers |
 | --- | --- |
-| Web reader | Windows, macOS, and Linux in modern browsers, including Chrome, Edge, Firefox, and Safari on macOS. |
+| Desktop reader | Windows x64 (WebView2), Intel and Apple Silicon Macs (universal DMG, WKWebView), and x86_64 Linux (AppImage or Debian package, WebKitGTK 4.1). Linux packages are built on Ubuntu 22.04. |
+| Web reader | iPad, Android tablets and Chromebooks, and modern desktop browsers including Chrome, Edge, Firefox and Safari. |
 | Companion extension | Windows, macOS, and Linux with a Chromium-based browser that implements `chrome.sidePanel`. The baseline is Chrome 114+ or Edge 114+. Brave, Arc, and Vivaldi support depends on the browser release and its side-panel implementation. |
 
 On Chromium 114–115, open RefPin from the browser’s side panel. Opening it programmatically from a context menu or a pin action uses an API introduced in Chrome 116. On Safari and Firefox, use the web reader. The extension requires the Chromium side-panel API. [Chrome side panel documentation](https://developer.chrome.com/docs/extensions/reference/api/sidePanel)
 
-## Quick start
+## Installation
 
-### Option A · Install the Chrome / Edge extension (no coding required)
+### Desktop reader
+
+Desktop installers are unsigned. Compare the downloaded file’s SHA-256 with its entry in the release’s `SHA256SUMS.txt`.
+
+- **Windows** — Run the NSIS `.exe` or the `.msi`. If SmartScreen appears, choose **More info → Run anyway**.
+- **macOS** — Open the universal `.dmg` and drag RefPin into Applications. On first launch, right-click RefPin and choose **Open**. If macOS blocks it, try opening it once, then choose **System Settings → Privacy & Security → Open Anyway**.
+- **Linux** — In the download directory, run `chmod +x ./RefPin_*.AppImage`, then launch the AppImage. Debian and Ubuntu users can also install the `.deb`.
+
+### Chrome / Edge extension
 
 Works on **Windows, macOS, and Linux** (Chrome 114+, Edge 114+, Brave, Arc, Vivaldi):
 
@@ -68,9 +82,9 @@ Works on **Windows, macOS, and Linux** (Chrome 114+, Edge 114+, Brave, Arc, Viva
 | `RefPin-Extension-v*.zip` | End users on Windows, macOS, and Linux — includes the ready-to-load `RefPin-Extension/` folder and offline bilingual `INSTALL-GUIDE.html`. |
 | `RefPin-Store-Package-v*.zip` | Store packaging — clean MV3 archive with `manifest.json` at the root for Chrome Web Store and Microsoft Edge Add-ons submission. |
 
-### Option B · Run the local web reader from source
+## Developer setup
 
-Use Node.js 22 or later. From the project directory, run:
+Use Node.js 22 or later. To start the web reader from the project directory, run
 
 ```sh
 npm install
@@ -79,15 +93,17 @@ npm run dev
 
 Open the local address printed by Vite. Drop a PDF or choose **Attention Is All You Need** to start on page 4. The second sample exercises Chinese two-column typesetting. Sample credits are in the [sample notice](./public/samples/NOTICE.md).
 
-```sh
-npm test
-npm run build
-npm run pack:ext
-```
+For the native shell, install stable Rust (1.92 or newer) and the tools for your OS. Windows uses MSVC C++ Build Tools and WebView2, macOS uses Xcode Command Line Tools, and Linux needs the WebKitGTK 4.1 development packages. [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/)
 
-- `npm run build` outputs the production web reader to `dist/`.
-- `npm run build:ext` builds the unpacked extension to `dist-ext/`.
-- `npm run pack:ext` builds and packages both `release/RefPin-Extension-v*.zip` (end-user cross-platform bundle) and `release/RefPin-Store-Package-v*.zip` (Chrome Web Store / Edge Add-ons bundle).
+| Command | Result |
+| --- | --- |
+| `npm run tauri dev` | Start the desktop reader with its native shell and Vite dev server. |
+| `npm run build:desktop` | Build the desktop frontend into `dist-desktop/`. A cold build downloads and SHA-256-checks the OCR models. |
+| `npm run tauri build` | Build the desktop frontend and bundle the app for the host OS. |
+| `npm run build` / `npm run build:ext` | Build the web reader into `dist/` or the unpacked extension into `dist-ext/`. |
+| `npm run pack:ext` | Create the end-user and store-submission ZIPs in `release/`. |
+| `npm test` / `cargo check --manifest-path src-tauri/Cargo.toml` | Run the Vitest suites or type-check the native shell. |
+| `npm run version:check` / `npm run version:sync` | Check the extension, Tauri and Cargo versions against `package.json`, or update them to match. |
 
 For GitHub Pages, select **GitHub Actions** under **Settings → Pages → Source**. A push to `main` builds and deploys `dist/`. The bundled samples, fonts and offline cache resolve under the deployment path.
 
@@ -112,13 +128,17 @@ For GitHub Pages, select **GitHub Actions** under **Settings → Pages → Sourc
 
 ## Privacy and local-first architecture
 
-The core reader works **100% offline** when served locally. PDF.js, its worker, fonts, character maps, and sample PDFs ship with the project. Parsing, previews, glossary extraction, backlinks, and local archiving all run in the browser. RefPin has no upload server or analytics. Opening an online paper retrieves it from its publisher.
+The installed desktop reader and the locally served web reader can read PDFs offline. PDF.js, its worker, fonts, character maps and sample PDFs ship with both. Parsing, previews, glossary extraction, backlinks and archiving run on your device. RefPin has no paper upload service or analytics.
 
-Note export and offline BibTeX generation run on your device. Reference enrichment is off by default. Enabling it sends the DOI or title (citation text when the title is missing) to OpenAlex and Crossref and caches up to 200 matches locally. The embedded Reader fetches the selected HTTP(S) PDF directly with extension host permissions. Local file URLs use the browser’s file-access setting. The Attention sample opens from arXiv on page 4. When exporting HTML figures, the ZIP may retrieve their source images. The hosted web reader can use the extension bridge for supported academic hosts up to 40 MiB, or fetch a PDF directly. If the publisher blocks access, download and drop the file or explicitly retry with your own proxy. On a self-hosted HTTPS reader, use the extension’s context menu to allow academic PDF downloads in that tab.
+When you open an online paper or request translation, an AI explanation or reference enrichment, the desktop reader contacts the selected service through Tauri’s native HTTP client, independently of the browser extension. It can reach HTTPS services and local HTTP endpoints on `localhost` or `127.0.0.1`. Desktop provider settings and API keys are stored in the app’s own WebView local storage.
 
-For scanned PDFs without a text layer, RefPin can recognize text on your device after you agree. The first run downloads about 3.7 MB of pinned Chinese and English models (tessdata_fast, Apache-2.0) from jsDelivr, verifies their SHA-256, and caches them in the browser for offline use. Set `VITE_OCR_MODEL_BASE_URL` to self-host them. Recognition runs locally and never uploads the paper.
+Note export and offline BibTeX generation run on your device. Reference enrichment is off by default. Enabling it sends the DOI or title (citation text when the title is missing) to OpenAlex and Crossref and caches up to 200 matches locally. The embedded Reader fetches the selected HTTP(S) PDF directly with extension host permissions. Local file URLs use the browser’s file-access setting. In the extension, the Attention sample loads from arXiv and opens on page 4. When exporting HTML figures, the ZIP may retrieve their source images. The hosted web reader can use the extension bridge for supported academic hosts up to 40 MiB, or fetch a PDF directly. If the publisher blocks access, download and drop the file or explicitly retry with your own proxy. On a self-hosted HTTPS reader, use the extension’s context menu to allow academic PDF downloads in that tab.
 
-The web archive keeps up to 30 reading records and caches up to five local PDFs of 15 MiB or less each. Larger or evicted files can be reselected to restore their pins and position. Clearing browser site data clears the archive.
+For scanned PDFs, the desktop installer includes the Chinese and English OCR models (tessdata_fast, Apache-2.0), so even the first recognition can run offline. In a browser, the first use asks for consent to download about 3.7 MB from jsDelivr, verifies the models’ SHA-256 and caches them for offline use. Set `VITE_OCR_MODEL_BASE_URL` to self-host them. Recognition runs on your device.
+
+The desktop archive holds up to 300 reading records in the app’s own IndexedDB. For a local PDF it stores the file path and reopens the original, keeping a single copy of the paper. If you move the file, select it again to restore your pins and reading position.
+
+The web archive keeps up to 30 reading records and caches up to five local PDFs of 15 MiB or less each. Larger or evicted files can be reselected to restore their pins and position. Clearing browser site data clears the web archive.
 
 Translation is opt-in. In the web reader, only the selection and configured credentials go to your chosen endpoint. An Ollama endpoint on localhost keeps the request on your device. In the extension, selection translation and page translation share provider settings. Free mode works without a key and sends the requested text when you select Translate. The free channel uses unofficial Microsoft Edge, Google Translate, and MyMemory endpoints on a best-effort basis. Limits and availability vary. Choose **Custom API** and supply a key to use your own provider. Leaving its key empty falls back to the free channel. Settings and keys are stored in this browser profile. Without its own settings, the web reader uses the extension translation settings, and the key stays inside the extension. Settings with a key are available only to the official reader and to tabs allowed from the context menu, including a local dev server. Other local pages can use only the free channel.
 
@@ -137,14 +157,16 @@ Translation is opt-in. In the web reader, only the selection and configured cred
 RefPin/
 ├── src/
 │   ├── engine/       # Pure-frontend PDF parsing, citation/glossary/backlink detection, WebP cropping, Vitest suites
-│   ├── components/   # Web reader UI (PdfViewer, HoverPeekCard, SelectionToolbar, PinDock, AssetDrawer, LandingView)
+│   ├── components/   # Reader UI shared by desktop, web and extension
+│   ├── platform/     # Runtime adapters for requests, file selection, opening and saving
 │   ├── storage/      # Native IndexedDB local reading archive & bounded PDF blob cache
 │   ├── services/     # Decoupled translation service (Web OpenAI-compatible/Ollama + Extension adapters)
 │   ├── i18n/         # Shared zero-dependency EN / ZH-CN catalogs and reactive language toggle
 │   ├── store/        # Zustand reader state
 │   └── extension/    # Chrome MV3 companion (manifest, _locales, background, content, sidepanel, pdfTranslate)
-├── scripts/          # Cross-platform build-extension.mjs & pack-extension.mjs (ZIP + offline install guide)
-└── .github/workflows/# CI (test + build + build:ext) and tagged Release automation
+├── src-tauri/        # Tauri 2 shell, native plugins, permissions and installer configuration
+├── scripts/          # Builds, extension packaging, OCR model preparation and version sync
+└── .github/workflows/# CI, GitHub Pages and extension + desktop releases
 ```
 
 ## Roadmap
@@ -156,7 +178,7 @@ RefPin/
 
 ## Contributing
 
-For a missed citation, include its exact text, page number, expected target, and a shareable sample if possible. For an extension issue, include the browser version and whether the paper is HTML, a remote PDF, or a local file. When adding interface text, update both catalogs in `src/i18n/locales/` and run the three checks above. Pull requests are welcome.
+For a missed citation, include its exact text, page number, expected target, and a shareable sample if possible. For an extension issue, include the browser version and whether the paper is HTML, a remote PDF, or a local file. When adding interface text, update both catalogs in `src/i18n/locales/`, run the tests and build all three readers. Pull requests are welcome.
 
 ## License
 

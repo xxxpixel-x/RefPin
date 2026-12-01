@@ -1,6 +1,6 @@
 # RefPin · 浮页 · v0.5.0
 
-**把图留在引用它的段落旁边。** RefPin 是一款本地优先的学术 PDF 阅读器，其 Chrome 扩展内置伴读侧栏和全屏精读工作区。悬停引用即可预览，把需要比较的几张图钉在一起，就能接着往下读。
+**把图留在引用它的段落旁边。** RefPin 是一款本地优先的学术 PDF 阅读器，可在桌面或网页中使用，也可以通过 Chromium 扩展在论文原网页旁伴读。悬停引用即可预览，把需要比较的几张图钉在一起，就能接着往下读。
 
 [English](./README.md) | 简体中文
 
@@ -11,8 +11,13 @@
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-78716C)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-78716C)
 
-> **不想折腾代码或 Node.js，只想直接装插件？**
-> 前往 [**GitHub Releases**](https://github.com/xxxpixel-x/RefPin/releases/latest) 下载 **`RefPin-Extension-v*.zip`**，解压后双击 **`INSTALL-GUIDE.html`**，跟着 3 步图文向导即可装好（支持 Windows / macOS / Linux）。
+## 快速开始
+
+| 使用场景 | 入口 |
+| --- | --- |
+| **桌面版** · 在 Windows、macOS 或 Linux 上读本地 PDF | 选择含桌面安装包的 Release，下载对应系统的文件。[下载桌面版](https://github.com/xxxpixel-x/RefPin/releases) |
+| **在线版** · 使用 iPad、其他平板或 Chromebook | 在浏览器中打开阅读器，选择本机 PDF 或内置示例即可开始。[打开在线阅读器](https://xxxpixel-x.github.io/RefPin/) |
+| **浏览器扩展** · 在 Chrome 或 Edge 的论文原网页旁伴读 | 解压 `RefPin-Extension-v*.zip`，打开其中的离线安装向导 `INSTALL-GUIDE.html`。[下载扩展](https://github.com/xxxpixel-x/RefPin/releases/latest) |
 
 ## 为什么做 RefPin？
 
@@ -20,7 +25,7 @@
 
 ## 主要功能
 
-| 全屏阅读器（网页端和扩展端） | 使用方式 |
+| 全屏阅读器（桌面、网页与扩展） | 使用方式 |
 | --- | --- |
 | 双通道引用识别 | 同时读取 PDF 原生内部链接，并在文本层中匹配引用。支持 [14] 等数字文献、作者–年份、上标，以及中英文的图、表和公式编号。 |
 | 悬停预览与全文术语表 | 在引用处直接查看图表、公式和文献。遇到 MHA 等文内定义过的缩写或数学符号，悬停即可看释义，也可在左侧「论文索引 → 术语」中检索定义、查看正文回链并一键钉入钉板。 |
@@ -46,14 +51,23 @@
 
 | 使用方式 | 平台与浏览器 |
 | --- | --- |
-| 网页阅读器 | 适用于 Windows、macOS、Linux 上的现代浏览器，包括 Chrome、Edge、Firefox，以及 macOS 上的 Safari。 |
+| 桌面阅读器 | Windows x64 使用 WebView2，Intel 与 Apple Silicon Mac 共用通用 DMG，使用 WKWebView。x86_64 Linux 提供 AppImage 和 Debian 软件包，在 Ubuntu 22.04 上构建，使用 WebKitGTK 4.1。 |
+| 网页阅读器 | 适用于 iPad、安卓平板、Chromebook，以及桌面上的 Chrome、Edge、Firefox、Safari 等现代浏览器。 |
 | 伴读扩展 | 适用于 Windows、macOS、Linux 上实现了 `chrome.sidePanel` 的 Chromium 浏览器。基础版本为 Chrome 114+ 或 Edge 114+。Brave、Arc、Vivaldi 的可用性取决于具体版本及侧边栏实现。 |
 
 Chromium 114–115 可从浏览器的侧边栏手动打开浮页。通过右键菜单或钉选动作主动唤起侧栏，需要 Chrome 116 引入的接口。Safari 和 Firefox 用户可使用网页阅读器，扩展依赖 Chromium 侧边栏接口。[Chrome 侧边栏文档](https://developer.chrome.com/docs/extensions/reference/api/sidePanel)
 
-## 快速开始
+## 安装说明
 
-### 方式一 · 直接下载预编译插件（零代码、无需安装 Node.js）
+### 桌面阅读器
+
+桌面安装包未签名。打开前可将下载文件的 SHA-256 与该 Release 的 `SHA256SUMS.txt` 同名条目核对。
+
+- **Windows** — 运行 NSIS `.exe` 或 `.msi`。如遇 SmartScreen 提示，选择「更多信息 → 仍要运行」。
+- **macOS** — 打开通用 `.dmg`，将 RefPin 拖入「应用程序」。首次可右键点击 RefPin 并选择「打开」。若系统拦截，尝试打开一次后，在「系统设置 → 隐私与安全性」中选择「仍要打开」。
+- **Linux** — 在下载目录执行 `chmod +x ./RefPin_*.AppImage` 后启动 AppImage。Debian 和 Ubuntu 用户也可安装 `.deb`。
+
+### Chrome / Edge 浏览器扩展
 
 适用于 **Windows、macOS、Linux**（Chrome 114+、Edge 114+、Brave、Arc、Vivaldi）：
 
@@ -68,9 +82,9 @@ Chromium 114–115 可从浏览器的侧边栏手动打开浮页。通过右键�
 | `RefPin-Extension-v*.zip` | 面向普通用户（Windows / macOS / Linux 通用），内含免编译插件目录 `RefPin-Extension/` 与离线中英双语 `INSTALL-GUIDE.html`。 |
 | `RefPin-Store-Package-v*.zip` | 面向应用商店提审，`manifest.json` 位于根目录，可直接上传 Chrome Web Store 或 Microsoft Edge 外接程序商店。 |
 
-### 方式二 · 从源码运行网页阅读器或自行构建
+## 开发者说明
 
-使用 Node.js 22 或更高版本，在项目目录运行：
+使用 Node.js 22 或更高版本，在项目目录运行以下命令即可启动网页阅读器。
 
 ```sh
 npm install
@@ -79,15 +93,17 @@ npm run dev
 
 打开 Vite 输出的本机地址，拖入一份 PDF 即可阅读。也可以选择《Attention Is All You Need》，从第 4 页开始体验引用预览。另一份样张可用于体验中文双栏排版。[查看样本来源](./public/samples/NOTICE.md)
 
-```sh
-npm test
-npm run build
-npm run pack:ext
-```
+开发原生外壳还需稳定版 Rust（1.92 或更高版本）和对应平台的工具。Windows 需要 MSVC C++ 生成工具和 WebView2，macOS 需要 Xcode 命令行工具，Linux 需要 WebKitGTK 4.1 等开发包。[Tauri 2 官方前置条件](https://v2.tauri.app/start/prerequisites/)
 
-- `npm run build`：构建网页版至 `dist/`。
-- `npm run build:ext`：构建未打包扩展至 `dist-ext/`。
-- `npm run pack:ext`：一键生成 `release/RefPin-Extension-v*.zip`（Win/macOS/Linux 免编译分发包）与 `release/RefPin-Store-Package-v*.zip`（Chrome / Edge 商店提审包）。
+| 命令 | 用途 |
+| --- | --- |
+| `npm run tauri dev` | 启动原生桌面窗口及 Vite 开发服务器。 |
+| `npm run build:desktop` | 构建桌面前端到 `dist-desktop/`。首次构建会下载 OCR 模型并校验 SHA-256。 |
+| `npm run tauri build` | 构建桌面前端并打包当前系统的应用。 |
+| `npm run build` / `npm run build:ext` | 分别构建网页阅读器到 `dist/`、未打包扩展到 `dist-ext/`。 |
+| `npm run pack:ext` | 在 `release/` 生成用户分发包和商店提审包两个 ZIP。 |
+| `npm test` / `cargo check --manifest-path src-tauri/Cargo.toml` | 分别运行 Vitest 测试、检查原生外壳。 |
+| `npm run version:check` / `npm run version:sync` | 以 `package.json` 为准，分别校验或同步扩展、Tauri 和 Cargo 的版本。 |
 
 在 GitHub 仓库的 **Settings → Pages → Source** 中选择 **GitHub Actions**。推送到 `main` 后，工作流会构建并部署 `dist/`。静态文件、示例和离线缓存均可在 `/RefPin/` 等子路径下使用。
 
@@ -112,13 +128,17 @@ npm run pack:ext
 
 ## 隐私与本地优先架构
 
-在本机启动后，核心阅读功能可 **100% 离线运行**。PDF.js、工作线程、字体、字符映射和示例 PDF 均随项目提供。解析、预览、术语抽取、回链和归档都在浏览器内完成。RefPin 没有论文上传服务或流量分析。打开在线论文时，会向原站读取文件。
+安装后的桌面版和在本机运行的网页版都能离线阅读 PDF。PDF.js、工作线程、字体、字符映射和示例 PDF 随两端提供。解析、预览、术语抽取、回链和归档都在设备上完成。RefPin 没有论文上传服务或流量分析。
 
-导出笔记和生成离线 BibTeX 均在设备内完成。联网补全默认关闭。开启后，阅读器会用 DOI 或文献标题（没有标题时使用引用文本）查询 OpenAlex 和 Crossref，并在本地保留最近 200 条结果。扩展内置阅读器使用主机权限直接读取所选 HTTP(S) PDF，访问本地文件网址需开启浏览器的文件访问权限。「Attention Is All You Need」示例从 arXiv 加载，首次打开时定位到第 4 页。导出 HTML 图表包时可能需要从原站读取图片。网页端可借助扩展代取支持的学术站点 PDF，最大 40 MiB，也可由浏览器直接读取 PDF。若原站限制跨域，可下载后拖入，或自行指定代理并点击重试。在自托管的 HTTPS 阅读器上，可通过扩展右键菜单为当前标签页启用 PDF 代取。
+在桌面版打开在线论文，或请求翻译、AI 解释、文献补全时，Tauri 原生 HTTP 客户端直接访问所选服务，无需浏览器扩展代取。桌面版可访问 HTTPS 服务，以及 `localhost` 或 `127.0.0.1` 上的本机 HTTP 端点。服务配置和 API 密钥保存在应用自己的 WebView 本地存储中。
 
-扫描版 PDF 没有文本层时，可在你点击同意后于本机识别文字：首次会从 jsDelivr 下载约 3.7 MB 的固定版本中英文模型（tessdata_fast，Apache-2.0），校验 SHA-256 后缓存在浏览器中，之后离线可用；也可用 `VITE_OCR_MODEL_BASE_URL` 指向自托管目录。识别本身全程在本机进行，不上传论文内容。
+导出笔记和生成离线 BibTeX 均在设备内完成。联网补全默认关闭。开启后，阅读器会用 DOI 或文献标题（没有标题时使用引用文本）查询 OpenAlex 和 Crossref，并在本地保留最近 200 条结果。扩展内置阅读器使用主机权限直接读取所选 HTTP(S) PDF，访问本地文件网址需开启浏览器的文件访问权限。扩展中的《Attention Is All You Need》示例从 arXiv 加载，首次打开时定位到第 4 页。导出 HTML 图表包时可能需要从原站读取图片。网页端可借助扩展代取支持的学术站点 PDF，最大 40 MiB，也可由浏览器直接读取 PDF。若原站限制跨域，可下载后拖入，或自行指定代理并点击重试。在自托管的 HTTPS 阅读器上，可通过扩展右键菜单为当前标签页启用 PDF 代取。
 
-网页端最多保留 30 条阅读档案，并可缓存 5 份每份不超过 15 MiB 的本地 PDF。较大的文件或已被移出缓存的文件，下次重新选择同一份即可恢复钉板和进度。清除浏览器站点数据也会清除阅读档案。
+桌面安装包内置中英文 OCR 模型（tessdata_fast，Apache-2.0），扫描版 PDF 首次识别即可离线进行。浏览器端首次使用会征得同意，从 jsDelivr 下载约 3.7 MB 模型，校验 SHA-256 后缓存供离线使用。自托管时可用 `VITE_OCR_MODEL_BASE_URL` 指定模型目录。识别过程在本机完成。
+
+桌面版在应用自己的 IndexedDB 中最多保留 300 条阅读档案。本地 PDF 的档案记录文件路径，重开时直接读取原件，磁盘上只需保留一份论文。移动原件后，重新选择同一份文件即可恢复钉板和进度。
+
+网页端最多保留 30 条阅读档案，并可缓存 5 份每份不超过 15 MiB 的本地 PDF。较大的文件或已被移出缓存的文件，下次重新选择同一份即可恢复钉板和进度。清除浏览器站点数据也会清除网页端的阅读档案。
 
 翻译由你主动开启。网页端把选文及配置的认证信息发送至指定端点，选择本机 Ollama 可让请求留在设备上。扩展的选文翻译与整页翻译共用服务配置。免费模式无需密钥，点击翻译后才会发送待译文本。免费模式使用 Microsoft Edge、Google 翻译和 MyMemory 的非官方通道，可用性与请求额度会变化。需要稳定服务时，可选择**自定义 API** 并填写密钥；密钥留空会回退到免费通道。配置和密钥保存在当前浏览器配置文件中，网页阅读器没有单独设置时会沿用扩展的翻译设置，密钥始终留在扩展内。带密钥的设置只对官方阅读器和经右键菜单授权的标签页（包括本机开发服务器）开放，其他本机页面只能使用免费通道。
 
@@ -137,14 +157,16 @@ npm run pack:ext
 RefPin/
 ├── src/
 │   ├── engine/       # 纯前端 PDF 解析、引用/术语/回链识别、WebP 裁切与 Vitest 回归测试
-│   ├── components/   # 网页阅读器 UI（PdfViewer、HoverPeekCard、SelectionToolbar、PinDock、AssetDrawer、LandingView）
+│   ├── components/   # 桌面、网页和扩展共用的阅读器 UI
+│   ├── platform/     # 三端的请求、选择文件、打开文件和保存适配
 │   ├── storage/      # 原生 IndexedDB 本地阅读档案与容量受控的 PDF 缓存
 │   ├── services/     # 解耦翻译服务（网页端兼容 OpenAI/Ollama，扩展端独立适配）
 │   ├── i18n/         # 共享零依赖中英双语词典与实时语言切换
 │   ├── store/        # Zustand 全局阅读状态
 │   └── extension/    # Chrome MV3 伴读扩展（manifest、_locales、background、content、sidepanel、pdfTranslate）
-├── scripts/          # 跨平台 build-extension.mjs 与 pack-extension.mjs（免编译 ZIP + 离线安装向导）
-└── .github/workflows/# CI 自动校验与 Tag 自动发布 GitHub Release
+├── src-tauri/        # Tauri 2 原生外壳、插件、权限和安装包配置
+├── scripts/          # 构建、扩展打包、OCR 模型准备和版本同步
+└── .github/workflows/# CI、GitHub Pages 与扩展和桌面版的发布流程
 ```
 
 ## 路线图
@@ -156,7 +178,7 @@ RefPin/
 
 ## 参与贡献
 
-反馈引用漏识别时，请附上原文、页码、期望定位的位置，以及方便分享的样本。反馈扩展问题时，请注明浏览器版本及论文类型（HTML、在线 PDF 或本地文件）。新增界面文案时，请同步更新 `src/i18n/locales/` 中的两份词典，并运行上面的测试和两项构建。欢迎提交 Pull Request。
+反馈引用漏识别时，请附上原文、页码、期望定位的位置，以及方便分享的样本。反馈扩展问题时，请注明浏览器版本及论文类型（HTML、在线 PDF 或本地文件）。新增界面文案时，请同步更新 `src/i18n/locales/` 中的两份词典，运行测试并构建三个阅读入口。欢迎提交 Pull Request。
 
 ## 许可证
 

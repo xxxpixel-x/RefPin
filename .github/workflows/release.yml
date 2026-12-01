@@ -1,4 +1,4 @@
-name: Release Extension
+name: Release RefPin
 
 on:
   push:
@@ -7,11 +7,14 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  extension:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      ext_ver: ${{ steps.meta.outputs.ext_ver }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -19,6 +22,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run version:check
       - run: npm test
       - run: npm run build
       - run: npm run pack:ext
@@ -33,26 +37,146 @@ jobs:
           fi
           echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
           echo "ext_ver=${EXT_VER}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-extension
+          if-no-files-found: error
+          path: |
+            release/RefPin-Extension-v*.zip
+            release/RefPin-Store-Package-v*.zip
+
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            args: --bundles nsis,msi
+            installers: |
+              src-tauri/target/release/bundle/nsis/*.exe
+              src-tauri/target/release/bundle/msi/*.msi
+          - os: macos-latest
+            args: --target universal-apple-darwin --bundles dmg
+            installers: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          - os: ubuntu-22.04
+            args: --bundles appimage,deb
+            installers: |
+              src-tauri/target/release/bundle/appimage/*.AppImage
+              src-tauri/target/release/bundle/deb/*.deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Tauri prerequisites and AppImage tools
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential curl wget file \
+            libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev \
+            patchelf libfuse2 xdg-utils
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc
+        with:
+          toolchain: stable
+      - if: runner.os == 'macOS'
+        run: rustup target add x86_64-apple-darwin aarch64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - uses: actions/cache@v4
+        with:
+          path: node_modules/.cache/refpin-ocr
+          key: refpin-ocr-${{ runner.os }}-${{ hashFiles('src/engine/ocrModels.json') }}
+      - uses: tauri-apps/tauri-action@v1
+        with:
+          args: ${{ matrix.args }}
+      - name: Verify both architectures in the DMG
+        if: runner.os == 'macOS'
+        run: |
+          mount_dir="$RUNNER_TEMP/refpin-dmg"
+          mkdir "$mount_dir"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount_dir" \
+            src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          trap 'hdiutil detach "$mount_dir"' EXIT
+          app="$mount_dir/RefPin.app/Contents"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$app/Info.plist")
+          lipo "$app/MacOS/$executable" -verify_arch x86_64 arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ runner.os }}
+          if-no-files-found: error
+          path: ${{ matrix.installers }}
+
+  publish:
+    needs: [extension, desktop]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: release-${{ needs.extension.outputs.tag }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: staging
+      - name: Collect all seven packages and compute SHA-256
+        shell: bash
+        env:
+          EXT_VER: ${{ needs.extension.outputs.ext_ver }}
+        run: |
+          shopt -s globstar failglob
+          packages=(
+            staging/**/RefPin-Extension-v"$EXT_VER".zip staging/**/RefPin-Store-Package-v"$EXT_VER".zip
+            staging/**/*.exe staging/**/*.msi staging/**/*.dmg staging/**/*.AppImage staging/**/*.deb
+          )
+          if (( ${#packages[@]} != 7 )); then
+            echo "Expected seven release packages, found ${#packages[@]}" >&2
+            exit 1
+          fi
+          mkdir assets
+          cp -- "${packages[@]}" assets/
+          cd assets
+          sha256sum -- * > SHA256SUMS.txt
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.meta.outputs.tag }}
-          name: RefPin ${{ steps.meta.outputs.tag }}
+          tag_name: ${{ needs.extension.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: RefPin ${{ needs.extension.outputs.tag }}
           generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: assets/*
           body: |
-            ### Quick Install — No Coding Required (Windows / macOS / Linux)
-            1. Download **`RefPin-Extension-v${{ steps.meta.outputs.ext_ver }}.zip`** below and extract it to a permanent folder.
-            2. Double-click **`INSTALL-GUIDE.html`** inside for the interactive 3-step guide, or drag **`RefPin-Extension/`** straight onto `chrome://extensions` / `edge://extensions` with **Developer mode** enabled.
-            3. Works on **Windows, macOS, and Linux** in Chrome 114+, Edge 114+, Brave, Arc, and Vivaldi (UI supports **English & 简体中文**).
+            ### Choose how to read
+
+            | Desktop | Online | Browser extension |
+            | --- | --- | --- |
+            | Open local PDFs on Windows, macOS or Linux. Choose an installer below. | Read on iPad, other tablets or Chromebook. [Open the web reader](https://xxxpixel-x.github.io/RefPin/) | Keep a companion beside the publisher’s page in Chrome or Edge. Download the extension ZIP below. |
+
+            The desktop installers are unsigned. Compare your download’s SHA-256 with its entry in `SHA256SUMS.txt` before opening it.
+
+            - **Windows (x64)** — Run the NSIS `.exe` or the `.msi`. If SmartScreen appears, choose **More info → Run anyway**.
+            - **macOS (Intel and Apple Silicon)** — Open the universal `.dmg` and drag RefPin into Applications. For the first launch, right-click RefPin and choose **Open**. If macOS blocks it, go to **System Settings → Privacy & Security → Open Anyway** after the first attempt.
+            - **Linux (x86_64)** — In the download directory run `chmod +x ./RefPin_*.AppImage`, then launch the AppImage. On Debian or Ubuntu you can install the `.deb` instead.
+
+            **Browser extension.** Extract `RefPin-Extension-v${{ needs.extension.outputs.ext_ver }}.zip` to a permanent folder. Open `INSTALL-GUIDE.html` for the offline English / 简体中文 guide, or enable **Developer mode** on `chrome://extensions` / `edge://extensions` and load the `RefPin-Extension/` folder. The companion supports Chrome 114+, Edge 114+ and other desktop Chromium browsers with `chrome.sidePanel`, including compatible versions of Brave, Arc and Vivaldi. The separate `RefPin-Store-Package-v${{ needs.extension.outputs.ext_ver }}.zip` has `manifest.json` at its root for Chrome Web Store or Microsoft Edge Add-ons submission.
 
             ---
 
-            ### 零代码快速安装（支持 Windows / macOS / Linux）
-            1. 下载下方 **`RefPin-Extension-v${{ steps.meta.outputs.ext_ver }}.zip`** 并完整解压到不会误删的目录。
-            2. 双击解压后的 **`INSTALL-GUIDE.html`** 查看 3 步图文向导（支持一键复制扩展页地址），或在 `chrome://extensions` / `edge://extensions` 开启「开发者模式」后，直接把 **`RefPin-Extension`** 文件夹拖进浏览器窗口即可装好。
-            3. 完整支持 **Windows / macOS / Linux** 上的 Chrome 114+、Edge 114+、Brave、Arc、Vivaldi（界面支持 **中英双语一键切换**）。
+            ### 选择阅读入口
 
-            > `RefPin-Store-Package-v${{ steps.meta.outputs.ext_ver }}.zip` is packaged with `manifest.json` at the root for Chrome Web Store / Microsoft Edge Add-ons submission.
-          files: |
-            release/RefPin-Extension-v*.zip
-            release/RefPin-Store-Package-v*.zip
+            | 桌面版 | 在线版 | 浏览器扩展 |
+            | --- | --- | --- |
+            | 在 Windows、macOS 或 Linux 上阅读本地 PDF，从下方选择安装包。 | 适合 iPad、其他平板和 Chromebook。[打开在线阅读器](https://xxxpixel-x.github.io/RefPin/) | 在 Chrome 或 Edge 的论文原网页旁伴读，下载下方的扩展 ZIP。 |
+
+            桌面安装包未签名。打开前可将下载文件的 SHA-256 与 `SHA256SUMS.txt` 中的同名条目核对。
+
+            - **Windows（x64）** — 运行 NSIS `.exe` 或 `.msi`。如遇 SmartScreen 提示，选择「更多信息 → 仍要运行」。
+            - **macOS（Intel 与 Apple Silicon）** — 打开通用 `.dmg`，将 RefPin 拖入「应用程序」。首次可右键点击 RefPin 并选择「打开」。若系统拦截，尝试打开一次后，在「系统设置 → 隐私与安全性」中选择「仍要打开」。
+            - **Linux（x86_64）** — 在下载目录运行 `chmod +x ./RefPin_*.AppImage`，再启动 AppImage。Debian 或 Ubuntu 也可安装 `.deb`。
+
+            **浏览器扩展。** 将 `RefPin-Extension-v${{ needs.extension.outputs.ext_ver }}.zip` 解压到固定目录。打开 `INSTALL-GUIDE.html` 查看中英双语离线向导，或在 `chrome://extensions` / `edge://extensions` 开启「开发者模式」并加载 `RefPin-Extension/` 文件夹。伴读侧栏支持 Chrome 114+、Edge 114+，以及实现了 `chrome.sidePanel` 的 Brave、Arc、Vivaldi 等桌面 Chromium 浏览器。另附的 `RefPin-Store-Package-v${{ needs.extension.outputs.ext_ver }}.zip` 将 `manifest.json` 放在根目录，供 Chrome 和 Edge 商店提审。
