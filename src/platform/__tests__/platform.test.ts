@@ -7,8 +7,7 @@ const native = vi.hoisted(() => ({
 vi.mock('@tauri-apps/plugin-http', () => ({ fetch: native.fetch }));
 vi.mock('@tauri-apps/plugin-fs', () => ({ readFile: native.readFile, writeFile: native.writeFile }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ open: native.open, save: native.save }));
-vi.mock('@tauri-apps/api/event', () => ({ listen: native.listen }));
-vi.mock('@tauri-apps/api/core', () => ({ invoke: native.invoke }));
+vi.mock('../tauriEvents', () => ({ listenOpenPdf: native.listen, takePendingPdf: native.invoke }));
 
 function runtime(protocol: string, desktop = false) {
   vi.resetModules();
@@ -84,13 +83,15 @@ it('先订阅再领取冷启动路径，已打开窗口可接收第二次启动'
   stale();
   const stop = onOpenFile(cb, failed);
   await vi.waitFor(() => expect(cb).toHaveBeenCalledWith({ path: 'C:\\a.pdf', name: 'a.pdf' }));
-  const notify = native.listen.mock.calls[0][1];
+  // 被丢弃的那次订阅随即取消，只有最后一次订阅会领取路径。
+  expect(native.listen).toHaveBeenCalledTimes(2);
+  const notify = native.listen.mock.calls[1][0];
   notify();
   await vi.waitFor(() => expect(cb).toHaveBeenCalledWith({ path: 'C:\\b.pdf', name: 'b.pdf' }));
   stop();
   notify();
   await Promise.resolve();
   expect(native.invoke).toHaveBeenCalledTimes(2);
-  expect(unlisten).toHaveBeenCalledOnce();
+  expect(unlisten).toHaveBeenCalledTimes(2);
   expect(failed).not.toHaveBeenCalled();
 });

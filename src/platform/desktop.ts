@@ -1,4 +1,5 @@
 import { LocalizedError, message, t } from '../i18n/core';
+import { listenOpenPdf, takePendingPdf } from './tauriEvents';
 import type { PdfPath, ReaderPlatform } from './web';
 
 function pdfPath(path: string): PdfPath {
@@ -41,18 +42,15 @@ export const desktop: ReaderPlatform = {
     let active = true;
     let unlisten: (() => void) | undefined;
     void (async () => {
-      const { listen } = await import('@tauri-apps/api/event');
-      const { invoke } = await import('@tauri-apps/api/core');
       let reading = Promise.resolve();
       const drain = () => {
         reading = reading.then(async () => {
           if (!active) return;
-          const path = await invoke<string | null>('take_pending_pdf');
+          const path = await takePendingPdf();
           if (active && path) cb(pdfPath(path));
         }).catch(() => { if (active) onError(); });
       };
-      if (!active) return;
-      unlisten = await listen('refpin-open-pdf', drain);
+      unlisten = await listenOpenPdf(drain);
       if (active) drain();
       else unlisten();
     })().catch(() => { if (active) onError(); });

@@ -27,7 +27,7 @@ it('窄侧栏中同名卡片分别开窗，同一卡片置顶，Esc 只关闭最
     tabs: { query: async () => [tab], sendMessage: async () => ({ ok: true, payload }),
       onActivated: listeners, onUpdated: listeners },
     runtime: { getURL: (path: string) => 'chrome-extension://refpin/' + path, onMessage: listeners },
-    storage: { local: { get: async () => ({}) }, session: { get: async () => ({}) } },
+    storage: { local: { get: async () => ({}), set: async () => {} }, session: { get: async () => ({}) } },
   });
   const container = document.createElement('div');
   document.body.append(container);
@@ -80,7 +80,7 @@ it('navigates and exports an HTML paper in the companion, with enrichment off by
   vi.stubGlobal('chrome', {
     tabs: { query: async () => [tab], create, sendMessage, onActivated: listeners, onUpdated: listeners },
     runtime: { getURL: (path: string) => 'chrome-extension://refpin/' + path, onMessage: listeners },
-    storage: { local: { get: async () => ({}) }, session: { get: async () => ({}) } },
+    storage: { local: { get: async () => ({}), set: async () => {} }, session: { get: async () => ({}) } },
   });
   const fetch = vi.fn(), writeText = vi.fn().mockResolvedValue(undefined);
   vi.stubGlobal('fetch', fetch);
