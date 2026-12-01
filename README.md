@@ -1,4 +1,4 @@
-# RefPin · v0.5.0
+# RefPin · v0.6.0
 
 **Keep the figure beside the paragraph that cites it.** RefPin is a local-first academic PDF reader for the desktop and web, with a Chromium extension for reading alongside a paper’s original page. Hover over a citation for a preview, or pin several figures while you follow the argument.
 
@@ -29,16 +29,23 @@ A paragraph mentions Fig. 2, compares it with Table 1, and applies Eq. (3). By t
 | --- | --- |
 | Dual-path citation recognition | Follow native PDF links and detect citations in the text layer. Patterns cover numeric references such as [14], author–year citations, superscripts, and English and Chinese figure, table, and equation labels. |
 | Hover Peek and glossary | Preview a figure, table, equation, or reference without turning the page. Hover over defined acronyms/symbols or filter **Paper index → Glossary** with mention backlinks and one-click pinning to the dock. |
-| Four-way collapsible pin dock | Compare several figures at once, drag the dock to any edge, or collapse it into a compact edge rail whenever you want full reading width. Click a pinned image to enlarge it in a floating window that you can drag by its title bar and resize from any edge or corner while you keep reading. Current-page **Auto-Sync** suggests cross-page assets cited on that page. Click a card title to jump back to its page, double-click to rename it, and clear all pins with one-click undo. |
+| Four-way collapsible pin dock | Compare several figures at once, drag the dock to any edge, or collapse it into a compact edge rail whenever you want full reading width. Click a pinned image to enlarge it in a floating window sized to the crop. Open up to six at once, drag them by the title bar and resize them from any edge or corner while you keep reading. `Esc` closes the front one. Current-page **Auto-Sync** suggests cross-page assets cited on that page. Click a card title to jump back to its page, double-click to rename it, and clear all pins with one-click undo. |
+| Pop-out pin dock | Choose **Open in new window** in the dock header, or **Pop out pin dock** in the command palette, to move the dock into its own window and drag it to a second screen while the paper fills the main window. Pins, renaming, ordering, export and jump-back stay in sync. Requires Document Picture-in-Picture (Chrome or Edge 116+). |
+| Highlights and annotations | Select text to highlight it in one of four colors or attach an annotation. Click a highlight to change its color, edit the note, or delete it with undo. Highlights stay aligned at any zoom, can be searched under **Annotations** in the paper index, and are listed by page in exported notes. |
 | Citation backlinks | A card lists detected mentions in the text. Select a page chip to jump to the exact occurrence, including multiple mentions on the same page. |
 | Study notes | Choose **Export Notes** in the dock. Copy Markdown or download an Obsidian ZIP with `notes.md` and 2.5× crops. Both formats preserve pin order, citation pages, BibTeX and glossary entries. |
 | Reference metadata | Copy BibTeX offline. Enable enrichment to see the venue, citation count, abstract and open-access PDF when available from OpenAlex or Crossref. |
 | Command palette | Enter `f2`, `alg1`, `[14]` or `:8` to find a figure, algorithm, reference or page. Search outline headings, glossary terms and reader actions in the same field. |
 | Reading navigation | Follow the outline, search text, retrace jumps and step through lines with the reading ruler. Choose a light, sepia or dark theme. |
 | Online papers | Paste an arXiv ID, OpenReview link or public PDF URL on the home screen, or share a reader link such as `?arxiv=1706.03762`. |
-| Selection & one-click translation | Clean Copy repairs line breaks and split words. Translate selections on demand, or toggle one-click **in-place** / **side-by-side bilingual** full-paper translation (preserving figures, equations, citation previews, and the pin dock) via zero-config free channels, local Ollama, or OpenAI-compatible APIs. The free public channel asks before sending any text. |
+| Explain this figure (optional AI) | Select **Explain** on a figure, table or equation preview, a pinned card or a text selection. The configured AI service answers from the caption, the passages that cite it and matching glossary terms, and lists its source pages. [What is sent](#privacy-and-local-first-architecture) |
+| Selection & one-click translation | Clean Copy repairs line breaks and split words. Translate selections on demand, or toggle one-click **in-place** / **side-by-side bilingual** full-paper translation (preserving figures, equations, citation previews, and the pin dock) via zero-config free channels, local Ollama, or OpenAI-compatible APIs. The free public channel asks before sending any text. Without its own settings, the web reader can translate with the extension’s settings while the key stays in the extension. **Test connection** checks a provider before you rely on it. |
 | Settings and shortcuts | The top-bar **Settings** menu holds the theme, interface language, command palette and shortcut list. Press `?` for the shortcut sheet, or use **Fit width** next to the zoom controls. The interface follows your browser language. Switch between English and 中文 in Settings and RefPin remembers your choice. |
-| Local reading archive | Recent papers remembers your page, zoom, scroll position, and pins in IndexedDB. Crops are stored as coordinates and regenerated when the paper reopens. |
+| Local reading archive | Recent papers remembers your page, zoom, scroll position, pins and highlights in IndexedDB. Crops are stored as coordinates and regenerated when the paper reopens. |
+| Archive backup | **Settings → Export reading archive** saves recent papers, reading positions, pins, highlights, annotations and reader preferences as a JSON file. PDFs are not included, and the web reader’s API key is written only if you check **Include API key**. **Import reading archive** checks each record, skips damaged ones and keeps the newer record for the same paper. |
+| Scanned PDFs (OCR) | Pages without a text layer show **Enable OCR** (**Agree and recognize** in a browser). Tesseract recognizes Chinese and English on your device, starting near the current page, and citations, figures and glossary terms are detected as usual. Recognition can be cancelled and resumed. |
+| Touch screens and tablets | Long-press a citation for about half a second to preview it. Scrolling, swiping or a second finger cancels the press. Below 768 px the pin dock becomes a bottom drawer, and pinch zoom scales only the PDF around your fingers. Mouse and keyboard behavior is unchanged. |
+| First-run guide | The first time you open a bundled sample, three steps show you how to preview a figure, pin it, and jump to its page and back. Each step waits for you to do it. Replay it from **Settings → Replay the guided tour**. |
 | Long-document rendering | A shared `IntersectionObserver` tracks nearby pages. Off-screen pages release their canvas buffers and text layers while retaining their place in the layout. |
 
 **Companion Side Panel.** Keep the publisher’s HTML or PDF open and switch between **Pins**, **Assets**, **Outline**, and **Glossary**. Pin figures, tables, equations, algorithms, theorems, and sections. Citation backlinks return to the mention in HTML or open its PDF page in the Full Reader. Export pins as Markdown or an Obsidian ZIP. Reference cards offer offline BibTeX and optional OpenAlex/Crossref enrichment. Press **Ctrl/Cmd+K** to jump, pin, export, or switch themes and languages.
@@ -104,6 +111,7 @@ For the native shell, install stable Rust (1.92 or newer) and the tools for your
 | `npm run pack:ext` | Create the end-user and store-submission ZIPs in `release/`. |
 | `npm test` / `cargo check --manifest-path src-tauri/Cargo.toml` | Run the Vitest suites or type-check the native shell. |
 | `npm run version:check` / `npm run version:sync` | Check the extension, Tauri and Cargo versions against `package.json`, or update them to match. |
+| `npm run eval:fetch` / `npm run eval` | Download the evaluation papers listed in `eval/corpus.json`, then report citation-detection precision, recall and target accuracy for native links, text matching and both. [Evaluation guide](./eval/README.md) |
 
 For GitHub Pages, select **GitHub Actions** under **Settings → Pages → Source**. A push to `main` builds and deploys `dist/`. The bundled samples, fonts and offline cache resolve under the deployment path.
 
@@ -121,7 +129,7 @@ For GitHub Pages, select **GitHub Actions** under **Settings → Pages → Sourc
 | `G` | Web reader | Open the paper index directly on the Glossary filter. |
 | `T` | Web reader | Toggle one-click full-paper translation. |
 | `Enter` | Web reader page field | Jump to the entered page. |
-| `Esc` | Web reader | Close a preview or the enlarged window, or cancel snipping. |
+| `Esc` | Web reader | Close a preview or the front enlarged window, or cancel snipping. |
 | `?` | Web reader | Show all keyboard shortcuts. |
 | `Alt` + `S` | Activated HTML paper page | Start a snip on the page. |
 | `Enter` / `Esc` | Extension screenshot dialog | Pin the selected region / cancel. |
@@ -175,6 +183,7 @@ RefPin/
 - [x] **Phase 1 · Context-preserving companion.** Bidirectional citation backlinks, selectable `TextLayer` + Clean Copy + opt-in translation, off-screen canvas/textLayer memory release, IndexedDB local archive & Recent Papers, current-page Auto-Sync, full-paper acronym/symbol glossary, Author-Year & superscript citations, and global **EN / 简体中文** web + extension UI.
 - [x] **Phase 2 · Daily-driver reader.** `Algorithm` / `Theorem` / `Section` detection, PDF Outline & `Ctrl+F` search, multi-step jump history (`Alt+←/→`) & reading ruler, Dark / Sepia eye-care themes, and PWA `file_handlers`.
 - [x] **Phase 3 · Research workflow and extension integration.** Markdown and Obsidian study packs, opt-in reference enrichment and BibTeX, the command palette, academic badges, direct arXiv opening, GitHub Pages deployment workflow, and Chrome / Edge submission packages.
+- [x] **Phase 4 · Desktop reader and daily reading.** Tauri desktop app for Windows, macOS and Linux, reproducible citation-detection evaluation, pop-out pin dock, highlights and annotations, several enlarged windows at once, reading archive backup, on-device OCR for scanned PDFs, touch and tablet support, AI explanations, a first-run guide, and translation settings shared from the extension.
 
 ## Contributing
 

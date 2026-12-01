@@ -1,6 +1,6 @@
 [package]
 name = "refpin"
-version = "0.5.0"
+version = "0.6.0"
 authors = ["RefPin Contributors"]
 description = "RefPin 本地优先的学术 PDF 阅读器"
 license = "MIT"
