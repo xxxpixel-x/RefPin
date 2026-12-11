@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { message, t, type DisplayMessage } from '../../i18n';
 import { useReaderStore } from '../../store/useReaderStore';
+import { installTooltips } from '../ui/tooltip';
 
 interface PopoutSession {
   close?: () => void;
@@ -56,8 +57,10 @@ export function useDockPopout(paper: PDFDocumentProxy | null, notify: (notice: D
         doc.title = t('dock.title');
       };
       const observer = new MutationObserver(syncAppearance);
+      let removeTooltips = () => {};
       const restore = () => {
         observer.disconnect();
+        removeTooltips();
         child.removeEventListener('pagehide', restore);
         active.current = null;
         setPopoutWindow(null);
@@ -75,6 +78,7 @@ export function useDockPopout(paper: PDFDocumentProxy | null, notify: (notice: D
         doc.head.append(doc.importNode(style, true));
       }
       syncAppearance();
+      removeTooltips = installTooltips(doc);
       observer.observe(source, { attributes: true, attributeFilter: ['class', 'data-theme', 'lang'] });
       setPopoutWindow(child);
       setDockPosition('popout');

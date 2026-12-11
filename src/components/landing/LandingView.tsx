@@ -141,7 +141,7 @@ export function LandingView({
                     }}>
                     <FileText size={17} className="shrink-0 text-paper-muted group-hover:text-paper-gold" />
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium text-paper-ink" title={sample?.title ?? entry.fileName}>{sample?.title ?? entry.fileName}</span>
+                      <span className="block truncate text-sm font-medium text-paper-ink" data-tip={sample?.title ?? entry.fileName}>{sample?.title ?? entry.fileName}</span>
                       <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-paper-muted">
                         <span className="tabular-nums">{t('reader.pageOf', { page: entry.lastPage, total: entry.numPages })}</span>
                         <span aria-label={t('archive.pinCount', { count: entry.pinnedItems.length })} className="inline-flex items-center gap-1 rounded bg-paper-bg px-1.5">
@@ -152,7 +152,7 @@ export function LandingView({
                     </span>
                     <time dateTime={new Date(entry.lastOpenedAt).toISOString()} className="shrink-0 text-xs text-paper-muted">{relativeTime(entry.lastOpenedAt)}</time>
                   </button>
-                  <button type="button" aria-label={t('archive.removeName', { name: entry.fileName })} title={t('archive.remove')}
+                  <button type="button" aria-label={t('archive.removeName', { name: entry.fileName })} data-tip={t('archive.remove')}
                     className="rounded p-1.5 text-paper-muted hover:bg-paper-bg hover:text-paper-ink"
                     onClick={() => onRemoveRecent?.(entry.paperHash)}><X size={14} /></button>
                 </li>;

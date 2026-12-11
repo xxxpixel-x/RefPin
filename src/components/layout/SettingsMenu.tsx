@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Command, Download, Keyboard, MoreHorizontal, RotateCcw, Upload } from 'lucide-react';
 import clsx from 'clsx';
 import { ThemeSwitcher } from './ThemeSwitcher';
 import { LanguageToggle } from '../../i18n/LanguageToggle';
 import { useI18n } from '../../i18n';
+import { useDismiss } from '../ui/menu';
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 const iconButton = 'shrink-0 rounded-md p-1.5 text-paper-muted transition hover:bg-paper-bg hover:text-paper-ink';
@@ -39,25 +40,13 @@ export function SettingsMenu({ onBackup, onPalette, onShowShortcuts, onReplayCoa
     else if (overflowRight > 0) setShift(value => value + overflowRight);
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const outside = (event: PointerEvent) => {
-      if (!ref.current?.contains(event.target as Node)) setOpen(false);
-    };
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false); };
-    document.addEventListener('pointerdown', outside);
-    window.addEventListener('keydown', escape);
-    return () => {
-      document.removeEventListener('pointerdown', outside);
-      window.removeEventListener('keydown', escape);
-    };
-  }, [open]);
+  useDismiss(ref, open, () => setOpen(false));
 
   const menuItem = 'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-paper-ink hover:bg-paper-bg';
 
   return (
     <div ref={ref} className="relative shrink-0">
-      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={t('settings.menu')} title={t('settings.menu')}
+      <button type="button" aria-haspopup="menu" aria-expanded={open} aria-label={t('settings.menu')} data-tip={t('settings.menu')}
         onClick={() => setOpen(value => !value)} className={clsx(iconButton, triggerClassName, open && 'bg-paper-bg text-paper-ink')}>
         <MoreHorizontal size={16} />
       </button>

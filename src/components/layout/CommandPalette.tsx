@@ -127,7 +127,7 @@ export function CommandDialog({ commands, numPages, onJump, onClose }: {
 
   return <dialog ref={dialog} aria-label={t('palette.title')} onCancel={e => { e.preventDefault(); onClose(); }}
     onClick={e => { if (e.target === dialog.current) onClose(); }}
-    className="fixed inset-x-0 bottom-auto top-[12vh] m-0 mx-auto w-[min(34rem,94vw)] rounded-xl border border-paper-border bg-paper-card p-0 text-paper-ink shadow-float backdrop:bg-black/30">
+    className="fixed inset-x-0 bottom-auto top-[12vh] m-0 mx-auto w-[min(34rem,94vw)] rounded-xl border border-paper-border bg-paper-card p-0 text-paper-ink shadow-float backdrop:bg-black/40">
     <div onKeyDown={e => {
       if (e.nativeEvent.isComposing) return;
       if (e.key === 'Escape') {

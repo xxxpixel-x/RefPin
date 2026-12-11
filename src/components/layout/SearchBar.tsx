@@ -26,7 +26,7 @@ export function SearchBar({ query, index, count, onQuery, onStep, onClose }: Pro
     {([-1, 1] as const).map(delta => {
       const Icon = delta < 0 ? ChevronUp : ChevronDown;
       const title = t(delta < 0 ? 'search.previous' : 'search.next');
-      return <button key={delta} type="button" title={title} aria-label={title} disabled={!count}
+      return <button key={delta} type="button" data-tip={title} aria-label={title} disabled={!count}
         onClick={() => onStep(delta)} className="rounded p-1 hover:bg-paper-bg disabled:opacity-30"><Icon size={14} /></button>;
     })}
     <button type="button" onClick={onClose} aria-label={t('common.close')} className="rounded p-1 hover:bg-paper-bg"><X size={13} /></button>

@@ -2,8 +2,9 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 const native = vi.hoisted(() => ({
   fetch: vi.fn(), readFile: vi.fn(), writeFile: vi.fn(), open: vi.fn(), save: vi.fn(),
-  listen: vi.fn(), invoke: vi.fn(),
+  listen: vi.fn(), invoke: vi.fn(), setTheme: vi.fn(),
 }));
+vi.mock('@tauri-apps/api/window', () => ({ getCurrentWindow: () => ({ setTheme: native.setTheme }) }));
 vi.mock('@tauri-apps/plugin-http', () => ({ fetch: native.fetch }));
 vi.mock('@tauri-apps/plugin-fs', () => ({ readFile: native.readFile, writeFile: native.writeFile }));
 vi.mock('@tauri-apps/plugin-dialog', () => ({ open: native.open, save: native.save }));
@@ -94,4 +95,53 @@ it('先订阅再领取冷启动路径，已打开窗口可接收第二次启动'
   expect(native.invoke).toHaveBeenCalledTimes(2);
   expect(unlisten).toHaveBeenCalledTimes(2);
   expect(failed).not.toHaveBeenCalled();
+});
+
+it('桌面选择任意文件时按类型过滤并读成 File，取消返回 null', async () => {
+  const { pickFile } = await runtime('http:', true);
+  const kind = { format: 'JSON', extensions: ['json'], mime: 'application/json' };
+  native.open.mockResolvedValueOnce('D:\\备份\\refpin.json').mockResolvedValueOnce(null);
+  native.readFile.mockResolvedValueOnce(new Uint8Array([123, 125]));
+  const file = await pickFile(kind);
+  expect(native.open).toHaveBeenCalledWith(expect.objectContaining({
+    filters: [expect.objectContaining({ extensions: ['json'] })] }));
+  expect([file?.name, file?.type]).toEqual(['refpin.json', 'application/json']);
+  expect(await file!.text()).toBe('{}');
+  expect(await pickFile(kind)).toBeNull();
+});
+
+it('桌面标题栏跟随主题，右键只在输入框和选中文字上保留系统菜单', async () => {
+  const listeners: Record<string, (event: unknown) => void> = {};
+  let selected = '';
+  vi.stubGlobal('document', {
+    addEventListener: (type: string, fn: (event: unknown) => void) => { listeners[type] = fn; },
+    removeEventListener: (type: string) => { delete listeners[type]; },
+  });
+  const { platform } = await runtime('http:', true);
+  vi.stubGlobal('window', { ...globalThis.window, getSelection: () => ({ toString: () => selected }) });
+  class FakeElement { constructor(private editable: boolean) {} closest() { return this.editable ? this : null; } }
+  vi.stubGlobal('Element', FakeElement);
+  platform.setWindowTheme('dark');
+  await vi.waitFor(() => expect(native.setTheme).toHaveBeenCalledWith('dark'));
+  const stop = platform.installShell();
+  const fire = (target: unknown) => { const event = { target, preventDefault: vi.fn() }; listeners.contextmenu(event); return event.preventDefault; };
+  const dev = import.meta.env.DEV;
+  import.meta.env.DEV = false;
+  try {
+    expect(fire(new FakeElement(false))).toHaveBeenCalled();
+    expect(fire(new FakeElement(true))).not.toHaveBeenCalled();
+    selected = 'attention';
+    expect(fire(new FakeElement(false))).not.toHaveBeenCalled();
+  } finally { import.meta.env.DEV = dev; }
+  stop();
+  expect(listeners.contextmenu).toBeUndefined();
+});
+
+it('网页与扩展不改窗口外壳', async () => {
+  for (const protocol of ['https:', 'chrome-extension:']) {
+    const { platform } = await runtime(protocol);
+    platform.setWindowTheme('dark');
+    platform.installShell()();
+  }
+  expect(native.setTheme).not.toHaveBeenCalled();
 });

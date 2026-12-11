@@ -109,7 +109,7 @@ describe('web glossary drawer, pinning, and one-click translation', () => {
       // Back to all sub-filter inside Glossary tab and pin MHA
       const subAllBtns = [...container.querySelectorAll('button')].filter((b) => b.textContent?.includes('全部'));
       await act(async () => subAllBtns[subAllBtns.length - 1]!.click());
-      const pinBtn = container.querySelector<HTMLButtonElement>('button[title="钉住术语"]');
+      const pinBtn = container.querySelector<HTMLButtonElement>('button[data-tip="钉住术语"]');
       expect(pinBtn).toBeTruthy();
       await act(async () => pinBtn!.click());
 

@@ -64,6 +64,10 @@ declare namespace chrome {
         changes: Record<string, { oldValue?: unknown; newValue?: unknown }>,
         areaName: string,
       ) => void): void;
+      removeListener(callback: (
+        changes: Record<string, { oldValue?: unknown; newValue?: unknown }>,
+        areaName: string,
+      ) => void): void;
     };
     const local: StorageArea;
     const session: StorageArea;

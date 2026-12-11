@@ -167,7 +167,7 @@ it('设置面板展示继承摘要，允许独立编辑并在保存后采用网�
   document.body.replaceChildren(container);
   const root = createRoot(container);
   const click = async (label: string) => {
-    const button = [...container.querySelectorAll('button')].find(el => el.textContent === label || el.title === label);
+    const button = [...container.querySelectorAll('button')].find(el => el.textContent === label || el.dataset.tip === label);
     expect(button, label).toBeDefined();
     await act(async () => button!.click());
   };

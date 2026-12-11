@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { ChevronRight } from 'lucide-react';
+import { Switch } from '../ui/toggles';
 import { t } from '../../i18n/core';
 import { buildFallbackBibtex, getCachedScholarMetadata, lookupScholarMetadata } from '../../services/scholarLookup';
 import { useReaderStore } from '../../store/useReaderStore';
@@ -44,8 +46,8 @@ export function ReferenceDetails({ reference, deferUntilVisible = false }: { ref
       {metadata.venue && <span>{metadata.venue}</span>}
       {metadata.openAccessPdfUrl?.startsWith('https://') && <a href={metadata.openAccessPdfUrl} target="_blank" rel="noreferrer"
         className="text-paper-goldtext underline">{t('scholar.pdf')}</a>}
-      {metadata.abstractText && <details className="group/abstract w-full"><summary className="cursor-pointer">
-        {t('scholar.abstract')}<span className="mt-1 line-clamp-3 group-open/abstract:hidden">{metadata.abstractText}</span>
+      {metadata.abstractText && <details className="group/abstract w-full"><summary className="cursor-pointer list-none hover:text-paper-ink [&::-webkit-details-marker]:hidden">
+        <span className="inline-flex items-center gap-1"><ChevronRight aria-hidden className="h-3 w-3 transition-transform group-open/abstract:rotate-90" />{t('scholar.abstract')}</span><span className="mt-1 line-clamp-3 group-open/abstract:hidden">{metadata.abstractText}</span>
       </summary><p className="mt-1 leading-relaxed">{metadata.abstractText}</p></details>}
     </div>}
     {/* 复制和联网补全放在同一行，文献列表里每张卡片少占一行。 */}
@@ -56,10 +58,9 @@ export function ReferenceDetails({ reference, deferUntilVisible = false }: { ref
           try { await host.navigator.clipboard.writeText(metadata?.bibtex || buildFallbackBibtex(reference)); setCopied('done'); }
           catch { setCopied('failed'); }
         }}>{t(copied === 'done' ? 'common.copied' : copied === 'failed' ? 'notes.copyFailed' : 'reference.copyBibtex')}</button>
-      <label className="flex cursor-pointer items-center gap-1.5 text-paper-muted">
-        <input type="checkbox" checked={enabled} onChange={event => setEnabled(event.target.checked)}
-          className="accent-paper-gold" />{t('scholar.toggle')}
-      </label>
+      <Switch checked={enabled} onChange={setEnabled} className="text-paper-muted hover:text-paper-ink">
+        <span>{t('scholar.toggle')}</span>
+      </Switch>
     </div>
   </div>;
 }

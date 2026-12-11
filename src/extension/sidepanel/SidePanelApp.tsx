@@ -71,6 +71,8 @@ import { grantFreeTranslateConsent, needsFreeTranslateConsent } from '../../serv
 import { SettingsMenu } from '../../components/layout/SettingsMenu';
 import { ViewportSnipModal } from './ViewportSnipModal';
 import { TranslateSettingsBar } from './TranslateSettingsBar';
+import { SearchField } from '../../components/ui/fields';
+import { useDismiss } from '../../components/ui/menu';
 
 type MainTab = 'pins' | 'assets' | 'outline' | 'glossary';
 type AssetFilter = 'all' | CompanionAsset['kind'] | 'reference';
@@ -120,7 +122,9 @@ export function SidePanelApp() {
   const terms = Object.values(index.glossaryMap);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [exporting, setExporting] = useState(false);
-  const exportMenu = useRef<HTMLDetailsElement>(null);
+  const exportMenu = useRef<HTMLDivElement>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  useDismiss(exportMenu, exportOpen, () => setExportOpen(false));
   const exportJob = useRef<AbortController | null>(null);
   const localFile = useRef<File | null>(null);
   useEffect(() => {
@@ -1067,7 +1071,7 @@ export function SidePanelApp() {
 
   const referencesMap = useMemo(() => Object.fromEntries(references.map(ref => [ref.key, ref])), [references]);
   async function exportNotes(mode: 'copy' | 'zip') {
-    if (exportMenu.current) exportMenu.current.open = false;
+    setExportOpen(false);
     if (exportJob.current) return;
     const job = new AbortController();
     exportJob.current = job;
@@ -1142,7 +1146,7 @@ export function SidePanelApp() {
                   ? 'bg-paper-ink text-paper-card'
                   : 'border border-paper-border bg-paper-card text-paper-ink hover:border-paper-gold',
               )}
-              title={t('translate.pageHint')}
+              data-tip={t('translate.pageHint')}
             >
               <Languages className="h-3 w-3" />
               {t('translate.action')}
@@ -1151,7 +1155,7 @@ export function SidePanelApp() {
               type="button"
               onClick={() => void handleStartSnip()}
               className="inline-flex items-center gap-1 rounded-lg border border-paper-border bg-paper-card px-2 py-1 text-xs font-medium text-paper-ink transition hover:border-paper-gold"
-              title={t('snip.free')}
+              data-tip={t('snip.free')}
             >
               <Scissors className="h-3 w-3" />
               {t('snip.action')}
@@ -1165,7 +1169,7 @@ export function SidePanelApp() {
                   ? 'border-paper-goldborder bg-paper-goldbg text-paper-goldtext'
                   : 'border-paper-border bg-paper-card text-paper-muted hover:bg-paper-bg hover:text-paper-ink',
               )}
-              title={t('translate.settings')}
+              data-tip={t('translate.settings')}
               aria-label={t('translate.settings')}
             >
               <Settings className="h-3.5 w-3.5" />
@@ -1178,7 +1182,7 @@ export function SidePanelApp() {
                   .then((tabs) => void syncWithTab(tabs[0], true));
               }}
               className="rounded-lg border border-paper-border bg-paper-card p-1.5 text-paper-muted transition hover:bg-paper-bg hover:text-paper-ink"
-              title={t('panel.rescan')}
+              data-tip={t('panel.rescan')}
               aria-label={t('panel.rescan')}
             >
               <RefreshCw className={clsx('h-3.5 w-3.5', isLoading && 'animate-spin')} />
@@ -1193,19 +1197,22 @@ export function SidePanelApp() {
             className="inline-flex items-center gap-1 rounded-md bg-paper-ink px-2 py-1 text-xs font-medium text-paper-card">
             <BookOpen size={13} />{t('panel.fullReader')}
           </button>
-          <details ref={exportMenu} className="relative ml-auto text-xs">
-            <summary className="inline-flex cursor-pointer list-none items-center gap-1 rounded-md border border-paper-border px-2 py-1 [&::-webkit-details-marker]:hidden">
-              {t('panel.export')}<ChevronDown className="h-3 w-3 text-paper-muted" />
-            </summary>
-            <div className="absolute right-0 z-20 mt-1 grid w-max gap-1 rounded-md border border-paper-border bg-paper-card p-1 shadow-float">
+          <div ref={exportMenu} className="relative ml-auto text-xs">
+            <button type="button" aria-expanded={exportOpen} onClick={() => setExportOpen(open => !open)}
+              className={clsx('inline-flex items-center gap-1 rounded-md border border-paper-border px-2 py-1 transition hover:bg-paper-card',
+                exportOpen && 'bg-paper-card')}>
+              {t('panel.export')}<ChevronDown className={clsx('h-3 w-3 text-paper-muted transition-transform', exportOpen && 'rotate-180')} />
+            </button>
+            {exportOpen && <div
+              className="animate-fade-in-up absolute right-0 z-20 mt-1 grid w-max gap-1 rounded-md border border-paper-border bg-paper-card p-1 shadow-float">
               {(['copy', 'zip'] as const).map(mode => <button key={mode} disabled={exporting || !docKey} type="button"
                 className="rounded px-2 py-1.5 text-left hover:bg-paper-bg disabled:opacity-50"
                 onClick={() => void exportNotes(mode)}>{t(mode === 'copy' ? 'notes.copy' : 'notes.zip')}</button>)}
-            </div>
-          </details>
+            </div>}
+          </div>
         </div>
         <div className="mt-1.5 flex items-center justify-between gap-2">
-          <p className="min-w-0 flex-1 truncate text-xs text-paper-muted" title={docTitle}>
+          <p className="min-w-0 flex-1 truncate text-xs text-paper-muted" data-tip={docTitle}>
             {docTitle}
           </p>
           {(sourceMode === 'dom' || sourceMode === 'idle') && linkedPdfUrl && !isLoading && (
@@ -1271,7 +1278,8 @@ export function SidePanelApp() {
               type="button"
               onClick={() => void handleStopTranslate()}
               className="rounded border border-paper-goldborder bg-paper-card p-1 text-paper-ink transition hover:bg-paper-bg"
-              title={t('translate.stop')}
+              data-tip={t('translate.stop')}
+              aria-label={t('translate.stop')}
             >
               <Square className="h-2.5 w-2.5 fill-current" />
             </button>
@@ -1345,9 +1353,8 @@ export function SidePanelApp() {
             : <p className="py-6 text-center text-xs text-paper-muted">{t('panel.outlineEmpty')}</p>
         ) : mainTab === 'glossary' ? (
           <section className="space-y-2">
-            <input type="search" value={termQuery} onChange={e => setTermQuery(e.target.value)}
-              aria-label={t('panel.glossarySearch')} placeholder={t('panel.glossarySearch')}
-              className="w-full rounded-lg border border-paper-border bg-paper-card px-3 py-2 text-xs" />
+            <SearchField value={termQuery} onValueChange={setTermQuery}
+              aria-label={t('panel.glossarySearch')} placeholder={t('panel.glossarySearch')} className="rounded-xl" />
             {visibleTerms.length === 0 && <p className="py-6 text-center text-xs text-paper-muted">{t('panel.glossaryEmpty')}</p>}
             {visibleTerms.map(entry => <article key={entry.term} className="space-y-1 rounded-lg border border-paper-border bg-paper-card p-2.5 text-xs">
               <h3 className="font-semibold">{entry.term} · {entry.expansion}</h3>
@@ -1395,7 +1402,7 @@ export function SidePanelApp() {
                 <button
                   type="button"
                   onClick={handleClearPins}
-                  title={t('dock.clearAll')}
+                  data-tip={t('dock.clearAll')}
                   className="inline-flex items-center gap-1 text-paper-muted transition hover:text-paper-gold"
                 >
                   <Trash2 className="h-3 w-3" />
@@ -1472,7 +1479,7 @@ export function SidePanelApp() {
                           setEditingTitle(pinTitle(item));
                         }}
                         className="min-w-0 flex-1 truncate text-left text-xs font-semibold text-paper-ink hover:text-paper-gold"
-                        title={t('pin.titleHint')}
+                        data-tip={t('pin.titleHint')}
                       >
                         {pinTitle(item)}
                       </button>
@@ -1491,7 +1498,8 @@ export function SidePanelApp() {
                           type="button"
                           onClick={() => handleMovePin(item.id, -1)}
                           className="rounded p-1 text-paper-muted hover:bg-paper-bg hover:text-paper-ink"
-                          title={t('pin.moveUp')}
+                          data-tip={t('pin.moveUp')}
+                          aria-label={t('pin.moveUp')}
                         >
                           <ArrowUp className="h-3 w-3" />
                         </button>
@@ -1501,7 +1509,8 @@ export function SidePanelApp() {
                           type="button"
                           onClick={() => handleMovePin(item.id, 1)}
                           className="rounded p-1 text-paper-muted hover:bg-paper-bg hover:text-paper-ink"
-                          title={t('pin.moveDown')}
+                          data-tip={t('pin.moveDown')}
+                          aria-label={t('pin.moveDown')}
                         >
                           <ArrowDown className="h-3 w-3" />
                         </button>
@@ -1514,7 +1523,8 @@ export function SidePanelApp() {
                           )
                         }
                         className="rounded p-1 text-paper-muted hover:bg-paper-goldbg hover:text-paper-gold"
-                        title={t('pin.unpin')}
+                        data-tip={t('pin.unpin')}
+                        aria-label={t('pin.unpin')}
                       >
                         <X className="h-3 w-3" />
                       </button>
@@ -1535,7 +1545,7 @@ export function SidePanelApp() {
                             )
                           }
                           className="cursor-zoom-in overflow-hidden rounded-lg border border-paper-border bg-paper-bg p-1.5"
-                          title={t('lightbox.openHint')}
+                          data-tip={t('lightbox.openHint')}
                         >
                           <CardImage
                             src={item.imageUrl}
@@ -1608,7 +1618,7 @@ export function SidePanelApp() {
                               type="button"
                               onClick={() => void handleExpandPdfCrop(item, 'up')}
                               className="rounded-md border border-paper-border bg-paper-card px-1.5 py-1 text-[11px] text-paper-muted transition hover:bg-paper-bg hover:text-paper-ink"
-                              title={t('crop.upHint')}
+                              data-tip={t('crop.upHint')}
                             >
                               {t('crop.upArrow')}
                             </button>
@@ -1616,7 +1626,7 @@ export function SidePanelApp() {
                               type="button"
                               onClick={() => void handleExpandPdfCrop(item, 'down')}
                               className="rounded-md border border-paper-border bg-paper-card px-1.5 py-1 text-[11px] text-paper-muted transition hover:bg-paper-bg hover:text-paper-ink"
-                              title={t('crop.downHint')}
+                              data-tip={t('crop.downHint')}
                             >
                               {t('crop.downArrow')}
                             </button>
@@ -1726,24 +1736,8 @@ export function SidePanelApp() {
           /* ---- 全篇资产墙 ---- */
           <div className="flex flex-col gap-2.5">
             {/* 搜索与分类筛选 */}
-            <div className="flex items-center gap-1.5 rounded-xl border border-paper-border bg-paper-card px-2.5 py-1.5 focus-within:border-paper-gold">
-              <Search className="h-3.5 w-3.5 shrink-0 text-paper-muted" />
-              <input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t('panel.search')}
-                className="min-w-0 flex-1 bg-transparent text-xs text-paper-ink outline-none placeholder:text-paper-muted"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="text-paper-muted hover:text-paper-ink"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
+            <SearchField value={searchQuery} onValueChange={setSearchQuery}
+              aria-label={t('panel.search')} placeholder={t('panel.search')} className="rounded-xl" />
 
             <div className="flex flex-wrap gap-1">
               {(

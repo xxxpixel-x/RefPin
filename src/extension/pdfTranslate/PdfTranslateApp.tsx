@@ -590,7 +590,7 @@ export function PdfTranslateApp() {
         {running ? (
           <button
             aria-label={t('translate.stop')}
-            title={t('translate.stop')}
+            data-tip={t('translate.stop')}
             type="button"
             onClick={() => {
               runTokenRef.current += 1;

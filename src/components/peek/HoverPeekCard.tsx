@@ -238,7 +238,7 @@ export function HoverPeekCard({
   };
 
   const closeButton = (
-    <button type="button" onClick={closeNow} aria-label={t('common.close')} title={t('common.close')}
+    <button type="button" onClick={closeNow} aria-label={t('common.close')} data-tip={t('common.close')}
       className="rounded-md p-1 text-paper-muted transition hover:bg-paper-card hover:text-paper-ink">
       <X className="h-3.5 w-3.5" />
     </button>
@@ -327,7 +327,7 @@ export function HoverPeekCard({
             );
           }}
           className="ml-auto rounded-md p-1 text-paper-muted transition hover:bg-paper-card hover:text-paper-ink"
-          title={t('peek.source')}
+          data-tip={t('peek.source')}
           aria-label={t('peek.source')}
         >
           <CornerDownRight className="h-3.5 w-3.5" />

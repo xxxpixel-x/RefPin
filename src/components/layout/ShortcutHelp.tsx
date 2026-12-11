@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Modal } from '../ui/Modal';
 import { X } from 'lucide-react';
 import { t } from '../../i18n/core';
 import type { MessageKey } from '../../i18n/types';
@@ -23,24 +24,11 @@ const SHORTCUTS = [
 
 export function ShortcutHelp({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [onClose]);
+  useEffect(() => { closeRef.current?.focus(); }, []);
 
   return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-paper-ink/30 px-4" onPointerDown={event => {
-      if (event.target === event.currentTarget) onClose();
-    }}>
-      <div role="dialog" aria-modal="true" aria-labelledby="shortcut-help-title"
-        className="w-full max-w-sm rounded-xl border border-paper-border bg-paper-card p-4 text-paper-ink shadow-float">
+    <Modal labelledBy="shortcut-help-title" onClose={onClose} className="w-[min(24rem,calc(100vw-32px))] p-4">
+      <div>
         <div className="mb-3 flex items-center justify-between">
           <h2 id="shortcut-help-title" className="text-sm font-semibold">{t('shortcuts.title')}</h2>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t('common.close')}
@@ -61,6 +49,6 @@ export function ShortcutHelp({ onClose }: { onClose: () => void }) {
           ))}
         </dl>
       </div>
-    </div>
+    </Modal>
   );
 }

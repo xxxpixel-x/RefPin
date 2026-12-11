@@ -1,7 +1,7 @@
 import { IS_EXTENSION_PAGE } from '../../config/runtime';
 import { platform } from '../../platform';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowRight, ExternalLink, Loader2 } from 'lucide-react';
+import { ArrowRight, ChevronRight, ExternalLink, Loader2 } from 'lucide-react';
 import { describeError, formatMessage, message, t, type DisplayMessage } from '../../i18n';
 import { openRemotePdf, parsePaperLocation, publicHttpsUrl, type PaperLocation } from '../../services/arxivFetch';
 
@@ -87,7 +87,8 @@ export function RemotePaperInput({ initialArxiv, onOpenFile, onConsumeLink }: Pr
           {t('remote.download', { host: new URL(failed.pdfUrl).hostname })}<ExternalLink size={11} /></a>}
         {platform.extensionBridge && <a href="https://github.com/xxxpixel-x/RefPin/releases/latest" target="_blank" rel="noreferrer">{t('remote.install')}</a>}
       </div>
-      {platform.extensionBridge && <details className="mt-3"><summary className="cursor-pointer">{t('remote.proxy')}</summary>
+      {platform.extensionBridge && <details className="group/proxy mt-3"><summary className="inline-flex cursor-pointer list-none items-center gap-1 hover:text-paper-ink [&::-webkit-details-marker]:hidden">
+        <ChevronRight aria-hidden className="h-3 w-3 transition-transform group-open/proxy:rotate-90" />{t('remote.proxy')}</summary>
         <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={e => {
           e.preventDefault();
           const prefix = proxy.trim();
@@ -97,7 +98,8 @@ export function RemotePaperInput({ initialArxiv, onOpenFile, onConsumeLink }: Pr
         }}>
           <label htmlFor="proxy-prefix" className="sr-only">{t('remote.proxyHint')}</label>
           <input id="proxy-prefix" type="url" value={proxy} onChange={e => setProxy(e.target.value)} placeholder="https://…/?url="
-            className="min-w-0 flex-1 rounded border border-paper-border bg-paper-bg px-2 py-1 text-paper-ink" />
+            spellCheck={false} autoComplete="off"
+            className="min-w-0 flex-1 rounded border border-paper-border bg-paper-bg px-2 py-1 text-paper-ink outline-none transition focus:border-paper-gold" />
           <button disabled={!publicHttpsUrl(proxy.trim())} className="rounded px-2 py-1 text-paper-goldtext disabled:opacity-50">{t('remote.retry')}</button>
         </form>
       </details>}

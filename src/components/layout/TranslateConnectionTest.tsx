@@ -29,7 +29,7 @@ export function TranslateConnectionTest({ config, onTest }: Props) {
 
   return (
     <div className="mt-2 space-y-1.5">
-      <p className="text-[11px] leading-relaxed text-paper-muted">{t('translate.privacy')}</p>
+      <p className="text-xs leading-relaxed text-paper-muted">{t('translate.privacy')}</p>
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" disabled={testing} onClick={() => void test()}
           className="rounded-md border border-paper-border px-2.5 py-1 text-xs text-paper-ink hover:bg-paper-bg disabled:opacity-60">

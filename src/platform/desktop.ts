@@ -30,6 +30,32 @@ export const desktop: ReaderPlatform = {
       filters: [{ name: t('file.format', { format: 'PDF' }), extensions: ['pdf'] }] });
     return path ? pdfPath(path) : null;
   },
+  async pickFile({ format, extensions, mime }) {
+    const { open } = await import('@tauri-apps/plugin-dialog');
+    const path = await open({ multiple: false, directory: false,
+      filters: [{ name: t('file.format', { format }), extensions }] });
+    if (!path) return null;
+    const { readFile } = await import('@tauri-apps/plugin-fs');
+    return new File([await readFile(path)], pdfPath(path).name, { type: mime });
+  },
+  setWindowTheme(theme) {
+    void import('@tauri-apps/api/window')
+      .then(({ getCurrentWindow }) => getCurrentWindow().setTheme(theme))
+      .catch(() => { /* 旧系统不支持切换标题栏主题时保持系统外观。 */ });
+  },
+  installShell() {
+    // WebView2 默认右键菜单（返回、刷新、打印…）会暴露网页外壳，刷新还会丢掉阅读状态。
+    // 输入框和已选中的文字保留系统菜单，方便复制粘贴；开发构建保留以便“检查元素”。
+    const onContextMenu = (event: MouseEvent) => {
+      if (import.meta.env.DEV) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('input, textarea, [contenteditable=""], [contenteditable="true"]')) return;
+      if (window.getSelection()?.toString().trim()) return;
+      event.preventDefault();
+    };
+    document.addEventListener('contextmenu', onContextMenu);
+    return () => document.removeEventListener('contextmenu', onContextMenu);
+  },
   async readPdfByPath(path) {
     try {
       const { readFile } = await import('@tauri-apps/plugin-fs');

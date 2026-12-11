@@ -160,7 +160,7 @@ export function LightboxModal({
           // 双击标题栏：恢复为贴合截图比例的默认大小。
           setFrame(fitPreviewFrame(imageSize.current, hostWindow, 0, bounds));
         }}
-        title={t('lightbox.help')}
+        data-tip={t('lightbox.help')}
         {...gestureHandlers}
       >
         <GripHorizontal className="h-3.5 w-3.5 shrink-0 text-paper-muted" />

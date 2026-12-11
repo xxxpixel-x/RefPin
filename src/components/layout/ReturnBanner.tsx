@@ -17,7 +17,7 @@ export function ReturnBanner({ onNavigate }: { onNavigate: (direction: 'back' | 
         const back = direction === 'back';
         const Icon = back ? ArrowLeft : ArrowRight;
         const title = t(back && guiding ? 'reader.return' : back ? 'history.back' : 'history.forward');
-        return <button key={direction} type="button" title={title} aria-label={title}
+        return <button key={direction} type="button" data-tip={title} aria-label={title}
           data-coach-back={back ? '' : undefined}
           disabled={back ? cursor === 0 : cursor === history.length} onClick={() => onNavigate(direction)}
           className="rounded-full p-1.5 hover:bg-paper-bg disabled:opacity-30"><Icon size={14} /></button>;

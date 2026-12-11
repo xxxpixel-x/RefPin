@@ -390,7 +390,7 @@ export function AssetDrawer({
                       type="button"
                       onClick={() => onPinAsset(asset)}
                       className="rounded p-1 text-paper-muted transition hover:bg-paper-goldbg hover:text-paper-gold"
-                      title={t('assets.pin')}
+                      data-tip={t('assets.pin')}
                       aria-label={t('assets.pin')}
                     >
                       <Pin className="h-3 w-3" />
@@ -399,7 +399,7 @@ export function AssetDrawer({
                       type="button"
                       onClick={() => locate(asset.pageNumber, asset.cropRect, asset.label)}
                       className="rounded p-1 text-paper-muted transition hover:bg-paper-bg hover:text-paper-ink"
-                      title={t('assets.source')}
+                      data-tip={t('assets.source')}
                       aria-label={t('assets.source')}
                     >
                       <LocateFixed className="h-3 w-3" />
@@ -452,7 +452,7 @@ export function AssetDrawer({
                           type="button"
                           onClick={() => onPinGlossary(entry)}
                           className="rounded p-1 text-paper-muted transition hover:bg-paper-goldbg hover:text-paper-gold"
-                          title={t('glossary.pin')}
+                          data-tip={t('glossary.pin')}
                           aria-label={t('glossary.pin')}
                         >
                           <Pin className="h-3 w-3" />
@@ -462,7 +462,7 @@ export function AssetDrawer({
                         type="button"
                         onClick={() => locate(entry.definedPage, entry.definedRect, entry.term)}
                         className="rounded p-1 text-paper-muted transition hover:bg-paper-bg hover:text-paper-ink"
-                        title={t('glossary.jump')}
+                        data-tip={t('glossary.jump')}
                         aria-label={t('glossary.jump')}
                       >
                         <LocateFixed className="h-3 w-3" />
@@ -504,7 +504,7 @@ export function AssetDrawer({
                   <button
                     type="button"
                     onClick={() => locate(reference.pageNumber, undefined, `[${reference.index}]`)}
-                    title={t('assets.source')}
+                    data-tip={t('assets.source')}
                     className="min-w-0 flex-1 text-left hover:text-paper-gold"
                   >
                     <p className="line-clamp-2 text-[11px] leading-relaxed text-paper-ink">
@@ -520,7 +520,7 @@ export function AssetDrawer({
                     type="button"
                     onClick={() => onPinReference(reference)}
                     className="mt-0.5 rounded p-1 text-paper-muted transition hover:bg-paper-goldbg hover:text-paper-gold"
-                    title={t('reference.pin')}
+                    data-tip={t('reference.pin')}
                     aria-label={t('reference.pin')}
                   >
                     <Pin className="h-3 w-3" />
@@ -545,7 +545,7 @@ export function AssetDrawer({
                   {item.note && <span className="mt-1 block whitespace-pre-wrap text-paper-muted">{item.note}</span>}
                 </span>
               </button>
-              {onEditHighlight && <button type="button" aria-label={t('highlight.edit')} title={t('highlight.edit')}
+              {onEditHighlight && <button type="button" aria-label={t('highlight.edit')} data-tip={t('highlight.edit')}
                 className="rounded p-1 text-paper-muted hover:bg-paper-bg" onClick={event => {
                   const box = event.currentTarget.getBoundingClientRect();
                   onEditHighlight(item, { x: box.left, y: box.bottom });
@@ -559,7 +559,7 @@ export function AssetDrawer({
           filteredAssets.length === 0 &&
           filteredGlossary.length === 0 &&
           filteredReferences.length === 0 && (
-            <p className="px-2 py-8 text-center text-[11px] leading-relaxed text-paper-muted">
+            <p className="px-2 py-8 text-center text-xs leading-relaxed text-paper-muted">
               {t(tab === 'highlights' && !query.trim() ? 'highlight.empty' : tab === 'glossary' ? 'panel.glossaryEmpty' : 'assets.noMatches')}
             </p>
           )}

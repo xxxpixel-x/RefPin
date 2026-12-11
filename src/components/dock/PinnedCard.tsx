@@ -144,7 +144,7 @@ export function PinnedCard({
               setEditing(true);
             }}
             className="min-w-0 flex-1 truncate text-left text-xs font-medium text-paper-ink hover:text-paper-gold"
-            title={t('pin.titleHint')}
+            data-tip={t('pin.titleHint')}
           >
             {displayTitle}
           </button>
@@ -154,7 +154,7 @@ export function PinnedCard({
           type="button"
           onClick={() => onJump(item.pageNumber, item.cropRect)}
           className="shrink-0 rounded px-1 font-mono text-[11px] text-paper-muted transition hover:bg-paper-bg hover:text-paper-gold"
-          title={t('pin.jump')}
+          data-tip={t('pin.jump')}
         >
           {t('reader.page', { page: item.pageNumber })}
         </button>
@@ -165,7 +165,7 @@ export function PinnedCard({
               onClick={() => onMove(item.id, -1)}
               className="rounded p-0.5 text-paper-muted opacity-0 transition hover:text-paper-ink focus-visible:opacity-100 group-hover:opacity-100"
               aria-label={isHorizontalDock ? t('pin.moveLeft') : t('pin.moveUp')}
-              title={isHorizontalDock ? t('pin.moveLeft') : t('pin.moveUp')}
+              data-tip={isHorizontalDock ? t('pin.moveLeft') : t('pin.moveUp')}
             >
               {isHorizontalDock ? (
                 <ArrowLeft className="h-3 w-3" />
@@ -178,7 +178,7 @@ export function PinnedCard({
               onClick={() => onMove(item.id, 1)}
               className="rounded p-0.5 text-paper-muted opacity-0 transition hover:text-paper-ink focus-visible:opacity-100 group-hover:opacity-100"
               aria-label={isHorizontalDock ? t('pin.moveRight') : t('pin.moveDown')}
-              title={isHorizontalDock ? t('pin.moveRight') : t('pin.moveDown')}
+              data-tip={isHorizontalDock ? t('pin.moveRight') : t('pin.moveDown')}
             >
               {isHorizontalDock ? (
                 <ArrowRight className="h-3 w-3" />
@@ -246,7 +246,7 @@ export function PinnedCard({
                     onExpandCrop(item.id, 'up');
                   }}
                   className="flex items-center gap-0.5 rounded-md border border-paper-border bg-paper-card/95 px-1.5 py-1 text-[11px] text-paper-ink shadow-sm backdrop-blur-sm transition hover:border-paper-goldborder hover:bg-paper-card"
-                  title={t('crop.upHint')}
+                  data-tip={t('crop.upHint')}
                 >
                   <ArrowUpToLine className="h-2.5 w-2.5" /> {t('crop.up')}
                 </button>
@@ -257,7 +257,7 @@ export function PinnedCard({
                     onExpandCrop(item.id, 'down');
                   }}
                   className="flex items-center gap-0.5 rounded-md border border-paper-border bg-paper-card/95 px-1.5 py-1 text-[11px] text-paper-ink shadow-sm backdrop-blur-sm transition hover:border-paper-goldborder hover:bg-paper-card"
-                  title={t('crop.downHint')}
+                  data-tip={t('crop.downHint')}
                 >
                   <ArrowDownToLine className="h-2.5 w-2.5" /> {t('crop.down')}
                 </button>
@@ -269,7 +269,7 @@ export function PinnedCard({
                       onResetCrop(item.id);
                     }}
                     className="flex items-center gap-0.5 rounded-md border border-paper-goldborder bg-paper-goldbg/95 px-1.5 py-1 text-[11px] font-medium text-paper-goldtext shadow-sm backdrop-blur-sm transition hover:bg-paper-goldsoft"
-                    title={t('crop.resetHint')}
+                    data-tip={t('crop.resetHint')}
                   >
                     <RotateCcw className="h-2.5 w-2.5" /> {t('crop.reset')}
                   </button>
@@ -281,7 +281,7 @@ export function PinnedCard({
                     onOpenLightbox(item);
                   }}
                   className="flex items-center gap-0.5 rounded-md border border-paper-border bg-paper-card/95 px-1.5 py-1 text-[11px] text-paper-ink shadow-sm backdrop-blur-sm transition hover:border-paper-goldborder hover:bg-paper-card"
-                  title={t('lightbox.openHint')}
+                  data-tip={t('lightbox.openHint')}
                 >
                   <Maximize2 className="h-2.5 w-2.5" /> {t('lightbox.open')}
                 </button>
@@ -371,7 +371,7 @@ export function PinnedCard({
               )}
             </div>
           ) : (
-            <p className="rounded-lg bg-paper-bg px-2.5 py-2 text-[11px] text-paper-muted">
+            <p className="rounded-lg bg-paper-bg px-2.5 py-2 text-xs leading-relaxed text-paper-muted">
               {item.previewStatus === 'restoring' ? t('pin.restoring') :
                 item.previewStatus === 'unavailable' ? t('pin.unavailable') : item.subtitle || t('pin.noPreview')}
             </p>

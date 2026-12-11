@@ -238,7 +238,7 @@ function SelectionActions({ text, restoreSelection, onOpenSettings }: SelectionA
       <button type="button" className={actionClass} disabled={!loadedConfig || busy} onClick={() => void translate()}>
         <Languages size={15} />{busy ? t('translate.busy') : t('translate.selection')}
       </button>
-      <button type="button" className={actionClass + ' ml-auto'} aria-label={t('translate.settings')} title={t('translate.settings')}
+      <button type="button" className={actionClass + ' ml-auto'} aria-label={t('translate.settings')} data-tip={t('translate.settings')}
         onClick={onOpenSettings}>
         <Settings size={14} />
       </button>

@@ -1,4 +1,6 @@
 import type { MessageKey } from '../../i18n/types';
+import { Switch } from '../ui/toggles';
+import { useDismiss } from '../ui/menu';
 import { t } from '../../i18n/core';
 import {
   useCallback,
@@ -160,15 +162,7 @@ export function PinDock({
   const showSynced = enabled && !syncCollapsed;
   const [exportMenu, setExportMenu] = useState(false);
   const exportRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const menuDocument = exportRef.current?.ownerDocument;
-    if (!exportMenu || !menuDocument) return;
-    const outside = (event: PointerEvent) => { if (!exportRef.current?.contains(event.target as Node)) setExportMenu(false); };
-    const escape = (event: KeyboardEvent) => { if (event.key === 'Escape') setExportMenu(false); };
-    menuDocument.addEventListener('pointerdown', outside);
-    menuDocument.addEventListener('keydown', escape);
-    return () => { menuDocument.removeEventListener('pointerdown', outside); menuDocument.removeEventListener('keydown', escape); };
-  }, [exportMenu]);
+  useDismiss(exportRef, exportMenu, () => setExportMenu(false));
   const [isResizing, setIsResizing] = useState(false);
   const [dragDropPreview, setDragDropPreview] = useState<{
     target: DockEdge;
@@ -427,7 +421,7 @@ export function PinDock({
             const distance = start.y - event.clientY;
             if (distance > 24 && distance > Math.abs(event.clientX - start.x)) setDockCollapsed(false);
           }}
-          title={t('dock.expand')}
+          data-tip={t('dock.expand')}
           aria-label={bottomDrawer ? t('dock.drawerExpand', { count: items.length }) : t('dock.expand')}
           aria-expanded={false}
           className={clsx(
@@ -456,7 +450,7 @@ export function PinDock({
           {synced.length > 0 && (
             <span
               className="h-1.5 w-1.5 rounded-full bg-paper-gold"
-              title={`${t('dock.autoSyncTitle')}: ${synced.length}`}
+              data-tip={`${t('dock.autoSyncTitle')}: ${synced.length}`}
             />
           )}
         </button>
@@ -479,7 +473,7 @@ export function PinDock({
             role="separator"
             aria-orientation={isHorizontal ? 'horizontal' : 'vertical'}
             aria-label={isHorizontal ? t('dock.resizeHeight') : t('dock.resizeWidth')}
-            title={isHorizontal ? t('dock.dragVertical') : t('dock.dragHorizontal')}
+            data-tip={isHorizontal ? t('dock.dragVertical') : t('dock.dragHorizontal')}
             onMouseDown={startResize}
             className={clsx(
               'group/resize absolute z-20 flex items-center justify-center',
@@ -501,7 +495,7 @@ export function PinDock({
         {/* 标题栏：支持按住拖动停靠到页面上下左右 + 快捷切换按钮 */}
         <div
           onMouseDown={poppedOut || bottomDrawer ? undefined : startDockDrag}
-          title={poppedOut || bottomDrawer ? undefined : t('dock.dragToEdge')}
+          data-tip={poppedOut || bottomDrawer ? undefined : t('dock.dragToEdge')}
           className={clsx('flex min-h-10 shrink-0 select-none flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-paper-border px-2.5 py-1',
             !poppedOut && !bottomDrawer && 'cursor-grab active:cursor-grabbing')}
         >
@@ -513,14 +507,14 @@ export function PinDock({
           </span>
 
           {!poppedOut && onPopout && (
-            <button type="button" onClick={onPopout} title={t('dock.popoutHint')}
+            <button type="button" onClick={onPopout} data-tip={t('dock.popoutHint')}
               className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-paper-ink hover:bg-paper-card hover:text-paper-gold">
               <PictureInPicture2 size={13} />{t('dock.popoutButton')}
             </button>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-1">
             {onExport && <div ref={exportRef} className="relative">
-              <button type="button" title={t('notes.export')} aria-label={t('notes.export')} aria-expanded={exportMenu}
+              <button type="button" data-tip={t('notes.export')} aria-label={t('notes.export')} aria-expanded={exportMenu}
                 disabled={exporting} onClick={() => setExportMenu(!exportMenu)}
                 className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-paper-ink hover:bg-paper-card">
                 {exporting ? <Loader2 size={13} className="animate-spin" /> : <Download size={13} />}
@@ -543,7 +537,7 @@ export function PinDock({
                     key={key}
                     type="button"
                     onClick={() => onPositionChange(key)}
-                    title={t(hint)}
+                    data-tip={t(hint)}
                     aria-label={t(hint)}
                     className={clsx(
                       'rounded p-1 transition',
@@ -563,7 +557,8 @@ export function PinDock({
                 type="button"
                 onClick={onClear}
                 className="flex items-center gap-1 rounded-md px-1.5 py-1 text-[11px] text-paper-muted transition hover:bg-paper-card hover:text-paper-gold"
-                title={t('dock.clearAll')}
+                data-tip={t('dock.clearAll')}
+                aria-label={t('dock.clearAll')}
               >
                 <Eraser className="h-3 w-3" />
                 {(isHorizontal || clampedWidth >= 380) && <span>{t('common.clear')}</span>}
@@ -573,7 +568,7 @@ export function PinDock({
             {!poppedOut && <button
               type="button"
               onClick={() => setDockCollapsed(true)}
-              title={t('dock.collapse')}
+              data-tip={t('dock.collapse')}
               aria-label={t('dock.collapse')}
               aria-expanded
               className="flex items-center gap-0.5 rounded-md border border-paper-border bg-paper-card px-1.5 py-1 text-[11px] font-medium text-paper-ink transition hover:border-paper-goldborder hover:bg-paper-goldbg hover:text-paper-goldtext"
@@ -596,11 +591,7 @@ export function PinDock({
               <span className="truncate">{t('dock.autoSyncTitle')}</span>
               <span className="rounded border border-paper-border bg-paper-card px-1 font-mono text-[11px]">{synced.length}</span>
             </button>
-            <button type="button" role="switch" aria-checked={enabled} aria-label={t('dock.autoSync')}
-              onClick={() => setEnabled(!enabled)}
-              className={clsx('ml-auto flex h-4 w-7 shrink-0 items-center rounded-full px-0.5', enabled ? 'bg-paper-gold' : 'bg-paper-muted')}>
-              <span className={clsx('h-3 w-3 rounded-full bg-paper-card transition-transform', enabled && 'translate-x-3')} />
-            </button>
+            <Switch checked={enabled} onChange={setEnabled} label={t('dock.autoSync')} className="ml-auto" />
           </div>
           {showSynced && synced.length > 0 && <div className={clsx('min-h-0 overflow-auto px-2.5 pb-2',
             isHorizontal ? 'flex gap-2' : 'space-y-1.5')}>

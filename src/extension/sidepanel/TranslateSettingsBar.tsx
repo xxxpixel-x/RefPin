@@ -2,6 +2,7 @@ import { t } from '../../i18n/core';
 import clsx from 'clsx';
 import type { TranslateConfig } from '../protocol';
 import { TranslateConnectionTest } from '../../components/layout/TranslateConnectionTest';
+import { SecretInput } from '../../components/ui/fields';
 import { testConnection } from '../translator';
 
 interface TranslateSettingsBarProps {
@@ -47,7 +48,7 @@ export function TranslateSettingsBar({
           </button>
         </div>
 
-        <div role="group" aria-label={t('translate.target')} title={t('translate.target')} className="grid grid-cols-2 gap-0.5 rounded-lg bg-paper-bg p-0.5 text-[11px]">
+        <div role="group" aria-label={t('translate.target')} data-tip={t('translate.target')} className="grid grid-cols-2 gap-0.5 rounded-lg bg-paper-bg p-0.5 text-[11px]">
           <button
             type="button"
             aria-label={t('language.chinese')}
@@ -80,7 +81,7 @@ export function TranslateSettingsBar({
       </div>
 
       {config.provider === 'free' && (
-        <p className="mt-2 text-[11px] leading-relaxed text-paper-muted">{t('translate.freeNotice')}</p>
+        <p className="mt-2 text-xs leading-relaxed text-paper-muted">{t('translate.freeNotice')}</p>
       )}
       {config.provider === 'openai' && (
         <div className="mt-2 flex flex-col gap-1.5">
@@ -91,12 +92,12 @@ export function TranslateSettingsBar({
             className="w-full rounded-lg border border-paper-border bg-paper-card px-2.5 py-1.5 font-mono text-xs text-paper-ink outline-none focus:border-paper-gold"
           />
           <div className="flex gap-1.5">
-            <input
-              type="password"
+            <SecretInput
               value={config.apiKey}
-              onChange={(e) => onChange({ ...config, apiKey: e.target.value })}
+              onValueChange={(apiKey) => onChange({ ...config, apiKey })}
               placeholder={t('translate.apiKey')}
-              className="min-w-0 flex-1 rounded-lg border border-paper-border bg-paper-card px-2.5 py-1.5 font-mono text-xs text-paper-ink outline-none focus:border-paper-gold"
+              aria-label={t('translate.apiKey')}
+              className="min-w-0 flex-1 rounded-lg border border-paper-border bg-paper-card px-2.5 py-1.5 font-mono text-xs text-paper-ink transition"
             />
             <input
               value={config.model}
@@ -105,7 +106,7 @@ export function TranslateSettingsBar({
               className="w-28 rounded-lg border border-paper-border bg-paper-card px-2.5 py-1.5 font-mono text-xs text-paper-ink outline-none focus:border-paper-gold"
             />
           </div>
-          {!config.apiKey.trim() && <p className="text-[11px] leading-relaxed text-paper-muted">{t('translate.keyFallback')}</p>}
+          {!config.apiKey.trim() && <p className="text-xs leading-relaxed text-paper-muted">{t('translate.keyFallback')}</p>}
         </div>
       )}
 

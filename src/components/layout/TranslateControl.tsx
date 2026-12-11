@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Languages, Loader2, Settings, Square } from 'lucide-react';
+import { AlertCircle, Check, Languages, Loader2, Settings, Square } from 'lucide-react';
 import clsx from 'clsx';
 import { IS_EXTENSION_PAGE } from '../../config/runtime';
 import { platform } from '../../platform';
 import { formatMessage, message, t, type DisplayMessage } from '../../i18n';
 import type { PaperTranslationController } from '../../services/usePaperTranslation';
 import { TranslateConnectionTest } from './TranslateConnectionTest';
+import { SecretInput } from '../ui/fields';
 import {
   TRANSLATE_PRESETS,
   readerTranslator,
@@ -20,8 +21,8 @@ interface TranslateControlProps {
   numPages: number;
 }
 
-const fieldClass =
-  'mt-1 w-full rounded-lg border border-paper-border bg-paper-card px-2.5 py-1.5 text-xs text-paper-ink outline-none focus:border-paper-gold';
+const fieldBox = 'mt-1 w-full rounded-lg border border-paper-border bg-paper-card px-2.5 py-1.5 text-xs text-paper-ink transition';
+const fieldClass = fieldBox + ' outline-none focus:border-paper-gold aria-[invalid=true]:border-paper-goldtext';
 const panelClass = 'absolute left-0 top-full z-50 mt-1.5 w-80 max-w-[calc(100vw-24px)] rounded-xl border border-paper-border bg-paper-card p-3 text-xs text-paper-ink shadow-float';
 
 export function TranslateControl({ translation, numPages }: TranslateControlProps) {
@@ -47,6 +48,8 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
   const [editingLocally, setEditingLocally] = useState(false);
   const summary = editingLocally ? null : extensionSettings?.summary;
   const [notice, setNotice] = useState<DisplayMessage | null>(null);
+  const [noticeOk, setNoticeOk] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -109,14 +112,18 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
       ...(!IS_EXTENSION_PAGE && (editingLocally || config.provider === 'openai' || draft.provider === 'openai') && { webOnly: true }),
     };
     if (next.provider !== 'free' && (!/^https?:\/\//i.test(next.apiBaseUrl) || !next.model)) {
+      setShowErrors(true);
+      setNoticeOk(false);
       setNotice(message('translate.invalidConfig'));
       return;
     }
+    setShowErrors(false);
     try {
       await updateConfig(next);
       setNotice(null);
       setSettingsOpen(false);
     } catch {
+      setNoticeOk(false);
       setNotice(message('settings.saveFailed'));
     }
   };
@@ -126,8 +133,10 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
       const next = { ...config, apiKey: '' };
       await updateConfig(next);
       setDraft((prev) => ({ ...prev, apiKey: '' }));
+      setNoticeOk(true);
       setNotice(message('settings.keyCleared'));
     } catch {
+      setNoticeOk(false);
       setNotice(message('settings.clearFailed'));
     }
   };
@@ -140,7 +149,7 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
             type="button"
             onClick={toggleTranslate}
             className="flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1.5 text-xs text-paper-ink transition hover:bg-paper-bg"
-            title={t('translate.oneClickHint')}
+            data-tip={t('translate.oneClickHint')}
           >
             <Languages className="h-3.5 w-3.5 text-paper-gold" />
             <span className="hidden xl:inline">{t('translate.oneClick')}</span>
@@ -149,7 +158,7 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
             type="button"
             aria-expanded={settingsOpen}
             aria-label={t('translate.settings')}
-            title={t('translate.settings')}
+            data-tip={t('translate.settings')}
             onClick={() => {
               setDraft(config);
               setNotice(null);
@@ -196,7 +205,7 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
             <button
               type="button"
               onClick={stop}
-              title={t('translate.stop')}
+              data-tip={t('translate.stop')}
               aria-label={t('translate.stop')}
               className="inline-flex items-center gap-1 rounded-md bg-paper-ink px-2 py-1 font-mono text-[11px] font-medium text-paper-card"
             >
@@ -222,7 +231,7 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
             numPages > 0 && (
               <span
                 className="px-1.5 font-mono text-[11px] text-paper-goldtext"
-                title={t('translate.done', { done: doneCount, total: numPages })}
+                data-tip={t('translate.done', { done: doneCount, total: numPages })}
               >
                 {doneCount}/{numPages}
               </span>
@@ -233,7 +242,7 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
             type="button"
             aria-expanded={settingsOpen}
             aria-label={t('translate.settings')}
-            title={t('translate.settings')}
+            data-tip={t('translate.settings')}
             onClick={() => {
               setDraft(config);
               setNotice(null);
@@ -291,6 +300,7 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
         </div>
       ) : (
         <form
+          noValidate
           onSubmit={(e) => void handleSave(e)}
           className={panelClass}
         >
@@ -384,7 +394,10 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
                 {t('translate.endpoint')}
                 <input
                   type="url"
-                  required
+                  inputMode="url"
+                  spellCheck={false}
+                  aria-required
+                  aria-invalid={showErrors && !/^https?:\/\//i.test(draft.apiBaseUrl.trim())}
                   value={draft.apiBaseUrl}
                   onChange={(e) => setDraft({ ...draft, apiBaseUrl: e.target.value })}
                   placeholder={t('translate.baseUrl')}
@@ -395,7 +408,9 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
                 <label className="block text-xs text-paper-muted">
                   {t('translate.model')}
                   <input
-                    required
+                    aria-required
+                    spellCheck={false}
+                    aria-invalid={showErrors && !draft.model.trim()}
                     value={draft.model}
                     onChange={(e) => setDraft({ ...draft, model: e.target.value })}
                     placeholder={t('translate.modelHint')}
@@ -404,20 +419,18 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
                 </label>
                 <label className="block text-xs text-paper-muted">
                   {t('translate.optionalKey')}
-                  <input
-                    type="password"
-                    autoComplete="off"
+                  <SecretInput
                     value={draft.apiKey}
-                    onChange={(e) => setDraft({ ...draft, apiKey: e.target.value })}
+                    onValueChange={(apiKey) => setDraft({ ...draft, apiKey })}
                     placeholder={t('translate.apiKey')}
-                    className={fieldClass}
+                    className={fieldBox}
                   />
                 </label>
               </div>
             </div>
           )}
 
-          {usesFreeTranslateChannel(draft) && <p className="mt-2 text-[11px] leading-relaxed text-paper-muted">
+          {usesFreeTranslateChannel(draft) && <p className="mt-2 text-xs leading-relaxed text-paper-muted">
             {t(
               draft.provider === 'free'
                 ? IS_EXTENSION_PAGE
@@ -429,8 +442,10 @@ export function TranslateControl({ translation, numPages }: TranslateControlProp
           <TranslateConnectionTest config={draft} onTest={() => readerTranslator.testConnection(draft)} />
 
           {notice && (
-            <p role="status" className="mt-1.5 text-xs text-paper-goldtext">
-              {formatMessage(notice)}
+            <p role={noticeOk ? 'status' : 'alert'} className={clsx('mt-1.5 flex items-start gap-1.5 rounded-md px-2 py-1.5 text-xs',
+              noticeOk ? 'bg-paper-bg text-paper-ink' : 'bg-paper-goldbg text-paper-goldtext')}>
+              {noticeOk ? <Check className="mt-px h-3.5 w-3.5 shrink-0 text-paper-gold" /> : <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" />}
+              <span>{formatMessage(notice)}</span>
             </p>
           )}
 

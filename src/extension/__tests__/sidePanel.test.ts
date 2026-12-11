@@ -90,7 +90,7 @@ it('navigates and exports an HTML paper in the companion, with enrichment off by
   document.body.replaceChildren(container);
   const root = createRoot(container);
   function button(label: string) {
-    const match = [...container.querySelectorAll('button')].find(el => el.textContent?.trim() === label || el.title === label);
+    const match = [...container.querySelectorAll('button')].find(el => el.textContent?.trim() === label || el.dataset.tip === label);
     expect(match, label).toBeDefined();
     return match!;
   }
@@ -120,7 +120,7 @@ it('navigates and exports an HTML paper in the companion, with enrichment off by
     await click(button('Glossary1'));
     await click(button('Go to definition ↗'));
     expect(sendMessage).toHaveBeenCalledWith(6, { type: 'REFPIN_SCROLL_TO_ANCHOR', anchorId: 'def' });
-    await click(container.querySelector('summary')!);
+    await click(button('Export'));
     await click(button('Copy Markdown'));
     const markdown = writeText.mock.lastCall![0];
     expect(markdown).toContain('Algorithm 2');

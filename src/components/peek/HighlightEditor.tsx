@@ -11,7 +11,7 @@ export function HighlightColors({ value, onChoose }: { value?: Color; onChoose: 
   const { t } = useI18n();
   return <div role="group" aria-label={t('highlight.colors')} className="flex items-center">
     {(['amber', 'green', 'blue', 'rose'] as const).map(color =>
-      <button key={color} type="button" title={t(`highlight.${color}`)} aria-label={t(`highlight.${color}`)}
+      <button key={color} type="button" data-tip={t(`highlight.${color}`)} aria-label={t(`highlight.${color}`)}
         aria-pressed={value === undefined ? undefined : value === color} onClick={() => onChoose(color)}
         className="grid h-8 w-8 place-items-center rounded hover:bg-paper-bg">
         <span data-ink={color} className="highlight-swatch grid h-5 w-5 place-items-center rounded-full">
@@ -61,11 +61,11 @@ export function HighlightEditor({ point, highlight, onSave, onClose, onDelete }:
     onSubmit={event => { event.preventDefault(); onSave(color, note.trim() || undefined); }}>
     <label className="block font-medium">{t('highlight.annotation')}
       <textarea autoFocus rows={3} value={note} onChange={event => setNote(event.target.value)}
-        className="mt-1.5 w-full resize-none rounded border border-paper-border bg-paper-bg p-2 font-normal focus:border-paper-gold" />
+        className="mt-1.5 w-full resize-none rounded border border-paper-border bg-paper-bg p-2 font-normal outline-none transition focus:border-paper-gold" />
     </label>
     <div className="flex items-center justify-between">
       <HighlightColors value={color} onChoose={setColor} />
-      {onDelete && <button type="button" title={t('highlight.delete')} aria-label={t('highlight.delete')}
+      {onDelete && <button type="button" data-tip={t('highlight.delete')} aria-label={t('highlight.delete')}
         className="rounded p-2 text-paper-muted hover:bg-paper-bg" onClick={onDelete}><Trash2 size={15} /></button>}
     </div>
     <div className="mt-2 flex justify-end gap-2">

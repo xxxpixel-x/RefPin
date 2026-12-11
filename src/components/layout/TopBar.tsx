@@ -85,13 +85,13 @@ export function TopBar({
   return (
     <header className="relative z-30 flex min-h-[52px] shrink-0 flex-wrap items-center gap-2 border-b border-paper-border bg-paper-card/85 px-3 py-1.5 backdrop-blur md:h-[52px] md:flex-nowrap md:py-0">
       <button type="button" aria-pressed={drawerOpen} onClick={onToggleDrawer}
-        className={clsx(toolButton, toggledButton)} title={t('reader.toggleAssets')} aria-label={t('reader.toggleAssets')}>
+        className={clsx(toolButton, toggledButton)} data-tip={t('reader.toggleAssets')} aria-label={t('reader.toggleAssets')}>
         <PanelLeft className="h-3.5 w-3.5" />
         <span className="hidden lg:inline">{t('reader.assets')}</span>
         <span className="rounded bg-paper-goldbg px-1 font-mono text-xs text-paper-goldtext">{assetCount}</span>
       </button>
 
-      <span className="hidden min-w-0 max-w-[260px] truncate text-xs text-paper-muted xl:inline" title={fileName}>
+      <span className="hidden min-w-0 max-w-[260px] truncate text-xs text-paper-muted xl:inline" data-tip={fileName}>
         {fileName}
       </span>
 
@@ -115,15 +115,15 @@ export function TopBar({
       </span>
 
       <div className="flex shrink-0 items-center rounded-lg border border-paper-border bg-paper-card">
-        <button type="button" onClick={() => onZoom(scale - 0.15)} title={t('reader.zoomOut')}
+        <button type="button" onClick={() => onZoom(scale - 0.15)} data-tip={t('reader.zoomOut')}
           className="px-1.5 py-1.5 text-paper-muted transition hover:text-paper-ink" aria-label={t('reader.zoomOut')}>
           <Minus className="h-3.5 w-3.5" />
         </button>
-        <button type="button" onClick={onFitWidth} disabled={!onFitWidth} title={t('reader.fitWidth')} aria-label={t('reader.fitWidth')}
+        <button type="button" onClick={onFitWidth} disabled={!onFitWidth} data-tip={t('reader.fitWidth')} aria-label={t('reader.fitWidth')}
           className="w-12 rounded py-1 text-center font-mono text-xs text-paper-muted transition hover:bg-paper-bg hover:text-paper-ink disabled:hover:bg-transparent">
           {Math.round(scale * 100)}%
         </button>
-        <button type="button" onClick={() => onZoom(scale + 0.15)} title={t('reader.zoomIn')}
+        <button type="button" onClick={() => onZoom(scale + 0.15)} data-tip={t('reader.zoomIn')}
           className="px-1.5 py-1.5 text-paper-muted transition hover:text-paper-ink" aria-label={t('reader.zoomIn')}>
           <Plus className="h-3.5 w-3.5" />
         </button>
@@ -134,7 +134,7 @@ export function TopBar({
         aria-pressed={snipMode}
         onClick={onToggleSnip}
         className={clsx(toolButton, snipMode && 'border-paper-gold bg-paper-gold text-paper-card shadow-sm hover:bg-paper-gold')}
-        title={t('snip.shortcut')}
+        data-tip={t('snip.shortcut')}
         aria-label={t('snip.shortcut')}
       >
         <Scissors className="h-3.5 w-3.5" />
@@ -144,10 +144,10 @@ export function TopBar({
       {translation && <TranslateControl translation={translation} numPages={numPages} />}
 
       {onSearch && <>
-        <button type="button" title={t('search.find')} aria-label={t('search.find')} onClick={onSearch} className={iconButton}>
+        <button type="button" data-tip={t('search.find')} aria-label={t('search.find')} onClick={onSearch} className={iconButton}>
           <Search size={15} />
         </button>
-        <button type="button" title={t('ruler.toggle')} aria-label={t('ruler.toggle')} aria-pressed={ruler}
+        <button type="button" data-tip={t('ruler.toggle')} aria-label={t('ruler.toggle')} aria-pressed={ruler}
           onClick={() => useReaderStore.getState().setReadingRulerEnabled(!ruler)}
           className={clsx(iconButton, 'aria-pressed:bg-paper-goldbg aria-pressed:text-paper-goldtext')}>
           <Ruler size={15} />
@@ -157,18 +157,18 @@ export function TopBar({
       <div className="ml-auto flex shrink-0 items-center gap-1.5">
         {onToggleDock && (
           <button type="button" aria-pressed={!dockCollapsed} onClick={onToggleDock}
-            className={clsx(toolButton, toggledButton)} title={t('dock.toggle')} aria-label={t('dock.toggle')}>
+            className={clsx(toolButton, toggledButton)} data-tip={t('dock.toggle')} aria-label={t('dock.toggle')}>
             <PanelRight className="h-3.5 w-3.5" />
             <span className="hidden lg:inline">{t('panel.pins')}</span>
             <span className="rounded bg-paper-goldbg px-1 font-mono text-xs text-paper-goldtext">{pinCount}</span>
           </button>
         )}
-        <button type="button" onClick={onPickFile} className={toolButton} title={t('reader.switchFile')} aria-label={t('reader.switchFile')}>
+        <button type="button" onClick={onPickFile} className={toolButton} data-tip={t('reader.switchFile')} aria-label={t('reader.switchFile')}>
           <FileUp className="h-3.5 w-3.5" />
           <span className="hidden xl:inline">{t('reader.switchFile')}</span>
         </button>
         <SettingsMenu onBackup={onBackup} onPalette={onPalette} onShowShortcuts={onShowShortcuts} onReplayCoach={onReplayCoach} />
-        <button type="button" onClick={onReset} title={t('reader.home')} aria-label={t('reader.home')} className={iconButton}>
+        <button type="button" onClick={onReset} data-tip={t('reader.home')} aria-label={t('reader.home')} className={iconButton}>
           <Home size={15} />
         </button>
       </div>

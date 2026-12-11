@@ -1,4 +1,5 @@
 import type { DisplayMessage } from '../i18n/types';
+import { mirrorTheme } from '../storage/themeMirror';
 import { t } from '../i18n/core';
 import { create } from 'zustand';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
@@ -155,6 +156,7 @@ function applyTheme(theme: Theme) {
   if (typeof document !== 'undefined' && document.documentElement) document.documentElement.dataset.theme = theme;
 }
 applyTheme(initialTheme);
+mirrorTheme(initialTheme);
 
 function loadAutoSync(): boolean {
   try {
@@ -522,6 +524,7 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
   setTheme: theme => {
     applyTheme(theme);
     savePreference(THEME_KEY, theme);
+    mirrorTheme(theme);
     set({ theme });
   },
   readingRulerEnabled: preference(RULER_KEY) === 'true',

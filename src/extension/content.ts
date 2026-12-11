@@ -20,6 +20,7 @@ import type {
 import { mountAcademicBadge } from './academicBadge';
 import { createPagePreviewWindows } from './pagePreviewWindows';
 import { installWebBridge } from './pdfBridge';
+import { watchMirroredTheme, type MirroredTheme } from '../storage/themeMirror';
 import { inspectTabUrl } from './urlRules';
 
 const STYLE_ID = 'refpin-page-inline-style';
@@ -46,6 +47,15 @@ let activeRefTabIndex = 0;
 const pinnedOnPage = new Set<string>();
 let activeBinding: CitationBinding | null = null;
 let activeAnchorEl: HTMLElement | null = null;
+/** 扩展里选的阅读主题；打开过一次扩展页就会同步，之前用浅色。 */
+let pageTheme: MirroredTheme | null = null;
+let stopThemeWatch: (() => void) | null = null;
+
+function applyPageTheme(host: HTMLElement | undefined = shadowRoot?.host as HTMLElement | undefined) {
+  if (!host) return;
+  if (pageTheme) host.dataset.theme = pageTheme;
+  else delete host.dataset.theme;
+}
 
 function injectHostStyles(): void {
   if (document.getElementById(STYLE_ID)) return;
@@ -72,7 +82,7 @@ function injectHostStyles(): void {
       border-radius: 6px;
     }
     .refpin-tr-block {
-      font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans', Roboto, Arial, sans-serif;
       line-height: 1.72;
       word-break: break-word;
     }
@@ -115,6 +125,8 @@ function ensureShadowUi(): ShadowRoot {
   const host = document.createElement('div');
   host.id = UI_HOST_ID;
   host.lang = getLocale();
+  applyPageTheme(host);
+  stopThemeWatch ??= watchMirroredTheme(theme => { pageTheme = theme; applyPageTheme(); });
   host.style.all = 'initial';
   host.style.position = 'fixed';
   host.style.inset = '0';
@@ -125,17 +137,53 @@ function ensureShadowUi(): ShadowRoot {
 
   const style = document.createElement('style');
   style.textContent = `
-    * { box-sizing: border-box; font-family: Inter, 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, sans-serif; }
+    :host {
+      --rp-bg: #F7F6F3; --rp-card: #FFFFFF; --rp-border: #E7E5E4; --rp-ink: #1C1917; --rp-muted: #78716C;
+      --rp-gold: #D97706; --rp-on-gold: #FFFFFF; --rp-goldsoft: #FEF3C7; --rp-goldbg: #FFFBEB;
+      --rp-goldborder: #FDE68A; --rp-goldtext: #B45309; --rp-inverse-accent: #FDE68A;
+      --rp-shadow: rgba(28, 25, 23, 0.18); --rp-shadow-soft: rgba(28, 25, 23, 0.08);
+      color-scheme: light;
+    }
+    :host([data-theme="sepia"]) {
+      --rp-bg: #F1ECE1; --rp-card: #FBF7EE; --rp-border: #DFD6C5; --rp-ink: #29231E; --rp-muted: #6E6459;
+      --rp-gold: #C26A05; --rp-on-gold: #FFFFFF; --rp-goldsoft: #F2E2BD; --rp-goldbg: #F8EED8;
+      --rp-goldborder: #DFC693; --rp-goldtext: #854C14; --rp-inverse-accent: #F2E2BD;
+      --rp-shadow: rgba(41, 35, 30, 0.2); --rp-shadow-soft: rgba(41, 35, 30, 0.08);
+    }
+    :host([data-theme="dark"]) {
+      --rp-bg: #141413; --rp-card: #1E1D1B; --rp-border: #2E2C29; --rp-ink: #ECE9E2; --rp-muted: #9C968E;
+      --rp-gold: #F59E0B; --rp-on-gold: #1C1917; --rp-goldsoft: #49351E; --rp-goldbg: #30271C;
+      --rp-goldborder: #604625; --rp-goldtext: #F1BD72; --rp-inverse-accent: #B45309;
+      --rp-shadow: rgba(0, 0, 0, 0.5); --rp-shadow-soft: rgba(0, 0, 0, 0.3);
+      color-scheme: dark;
+    }
+    :host {
+      --rp-subtle: color-mix(in srgb, var(--rp-card) 50%, var(--rp-bg));
+      --rp-ink-2: color-mix(in srgb, var(--rp-ink) 60%, var(--rp-muted));
+      --rp-border-soft: color-mix(in srgb, var(--rp-border) 60%, var(--rp-card));
+      --rp-border-strong: color-mix(in srgb, var(--rp-border) 65%, var(--rp-muted));
+    }
+    /* Shadow DOM 不继承页面里的滚动条样式，这里补上与阅读器一致的细滚动条。 */
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--rp-muted) 35%, transparent);
+      border: 2px solid transparent; background-clip: padding-box; border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--rp-muted) 65%, transparent); background-clip: padding-box; }
+    ::selection { background: color-mix(in srgb, var(--rp-gold) 25%, transparent); }
+    button:focus-visible { outline: 2px solid var(--rp-gold); outline-offset: 2px; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans', Roboto, Arial, sans-serif; }
     .peek {
       position: fixed;
       pointer-events: auto;
       width: 390px;
       max-width: calc(100vw - 24px);
-      background: #FFFFFF;
-      border: 1px solid #E7E5E4;
+      background: var(--rp-card);
+      border: 1px solid var(--rp-border);
       border-radius: 14px;
-      box-shadow: 0 16px 44px rgba(28, 25, 23, 0.18), 0 2px 8px rgba(28, 25, 23, 0.08);
-      color: #1C1917;
+      box-shadow: 0 16px 44px var(--rp-shadow), 0 2px 8px var(--rp-shadow-soft);
+      color: var(--rp-ink);
       overflow: hidden;
       display: none;
       animation: refpinFade 0.14s ease-out;
@@ -150,8 +198,8 @@ function ensureShadowUi(): ShadowRoot {
       justify-content: space-between;
       gap: 8px;
       padding: 9px 12px;
-      border-bottom: 1px solid #F0EEEC;
-      background: #FAF9F7;
+      border-bottom: 1px solid var(--rp-border-soft);
+      background: var(--rp-subtle);
     }
     .peek-badge {
       display: inline-flex;
@@ -159,9 +207,9 @@ function ensureShadowUi(): ShadowRoot {
       gap: 5px;
       font-size: 11.5px;
       font-weight: 600;
-      color: #B45309;
-      background: #FFFBEB;
-      border: 1px solid #FDE68A;
+      color: var(--rp-goldtext);
+      background: var(--rp-goldbg);
+      border: 1px solid var(--rp-goldborder);
       border-radius: 6px;
       padding: 2px 7px;
     }
@@ -171,9 +219,9 @@ function ensureShadowUi(): ShadowRoot {
       gap: 4px;
     }
     .btn {
-      border: 1px solid #E7E5E4;
-      background: #FFFFFF;
-      color: #1C1917;
+      border: 1px solid var(--rp-border);
+      background: var(--rp-card);
+      color: var(--rp-ink);
       border-radius: 7px;
       padding: 4px 8px;
       font-size: 11px;
@@ -185,22 +233,22 @@ function ensureShadowUi(): ShadowRoot {
       text-decoration: none;
       transition: all 0.12s ease;
     }
-    .btn:hover { background: #F7F6F3; border-color: #D6D3D1; }
+    .btn:hover { background: var(--rp-bg); border-color: var(--rp-border-strong); }
     .btn-gold {
-      background: #D97706;
-      border-color: #D97706;
-      color: #FFFFFF;
+      background: var(--rp-gold);
+      border-color: var(--rp-gold);
+      color: var(--rp-on-gold);
     }
-    .btn-gold:hover { background: #B45309; border-color: #B45309; }
-    .btn-pinned { background: #FEF3C7; border-color: #FCD34D; color: #92400E; }
+    .btn-gold:hover { background: var(--rp-gold); border-color: var(--rp-gold); filter: brightness(0.92); }
+    .btn-pinned { background: var(--rp-goldsoft); border-color: var(--rp-goldborder); color: var(--rp-goldtext); }
     .peek-body {
       padding: 11px 12px;
       max-height: 360px;
       overflow-y: auto;
     }
     .peek-img-wrap {
-      background: #F7F6F3;
-      border: 1px solid #EFECE9;
+      background: var(--rp-bg);
+      border: 1px solid var(--rp-border-soft);
       border-radius: 9px;
       padding: 6px;
       text-align: center;
@@ -218,14 +266,14 @@ function ensureShadowUi(): ShadowRoot {
       margin-top: 8px;
       font-size: 11.5px;
       line-height: 1.5;
-      color: #57534E;
+      color: var(--rp-ink-2);
     }
     .peek-table-wrap {
       overflow: auto;
       max-height: 210px;
-      border: 1px solid #E7E5E4;
+      border: 1px solid var(--rp-border);
       border-radius: 8px;
-      background: #FFFFFF;
+      background: var(--rp-card);
     }
     .peek-table-wrap table {
       width: 100%;
@@ -233,25 +281,25 @@ function ensureShadowUi(): ShadowRoot {
       font-size: 10.5px;
     }
     .peek-table-wrap th, .peek-table-wrap td {
-      border: 1px solid #EFECE9;
+      border: 1px solid var(--rp-border-soft);
       padding: 4px 6px;
       text-align: left;
       white-space: nowrap;
     }
     .peek-table-wrap th {
-      background: #F7F6F3;
+      background: var(--rp-bg);
       font-weight: 600;
-      color: #1C1917;
+      color: var(--rp-ink);
     }
     .peek-eq {
       padding: 10px 12px;
       border-radius: 8px;
-      background: #F7F6F3;
-      border: 1px solid #E7E5E4;
-      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      background: var(--rp-bg);
+      border: 1px solid var(--rp-border);
+      font-family: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Cascadia Mono', 'Liberation Mono', monospace;
       font-size: 12px;
       line-height: 1.5;
-      color: #1C1917;
+      color: var(--rp-ink);
       word-break: break-word;
     }
     .ref-tabs {
@@ -261,39 +309,39 @@ function ensureShadowUi(): ShadowRoot {
       margin-bottom: 8px;
     }
     .ref-tab {
-      border: 1px solid #E7E5E4;
-      background: #F7F6F3;
-      color: #57534E;
+      border: 1px solid var(--rp-border);
+      background: var(--rp-bg);
+      color: var(--rp-ink-2);
       border-radius: 6px;
       padding: 2px 7px;
       font-size: 11px;
       cursor: pointer;
     }
     .ref-tab.active {
-      background: #FFFBEB;
-      border-color: #FDE68A;
-      color: #B45309;
+      background: var(--rp-goldbg);
+      border-color: var(--rp-goldborder);
+      color: var(--rp-goldtext);
       font-weight: 600;
     }
     .ref-title {
       font-size: 12.5px;
       font-weight: 600;
       line-height: 1.45;
-      color: #1C1917;
+      color: var(--rp-ink);
     }
     .ref-meta {
       margin-top: 5px;
       font-size: 11px;
       line-height: 1.45;
-      color: #78716C;
+      color: var(--rp-muted);
     }
     .ref-raw {
       margin-top: 6px;
       font-size: 11px;
       line-height: 1.5;
-      color: #57534E;
-      background: #FAF9F7;
-      border: 1px solid #F0EEEC;
+      color: var(--rp-ink-2);
+      background: var(--rp-subtle);
+      border: 1px solid var(--rp-border-soft);
       border-radius: 8px;
       padding: 7px 9px;
     }
@@ -306,17 +354,17 @@ function ensureShadowUi(): ShadowRoot {
       display: none;
       align-items: center;
       gap: 6px;
-      background: #1C1917;
-      color: #FFFFFF;
+      background: var(--rp-ink);
+      color: var(--rp-card);
       padding: 6px 8px 6px 12px;
       border-radius: 999px;
-      box-shadow: 0 10px 30px rgba(28, 25, 23, 0.25);
+      box-shadow: 0 10px 30px var(--rp-shadow);
       font-size: 12px;
     }
     .return-btn {
       border: none;
       background: transparent;
-      color: #FDE68A;
+      color: var(--rp-inverse-accent);
       font-size: 12px;
       font-weight: 600;
       cursor: pointer;
@@ -324,8 +372,8 @@ function ensureShadowUi(): ShadowRoot {
     }
     .return-close {
       border: none;
-      background: rgba(255,255,255,0.12);
-      color: #E7E5E4;
+      background: color-mix(in srgb, var(--rp-card) 14%, transparent);
+      color: var(--rp-card);
       width: 20px;
       height: 20px;
       border-radius: 999px;
@@ -342,12 +390,12 @@ function ensureShadowUi(): ShadowRoot {
       pointer-events: auto;
       display: flex;
       flex-direction: column;
-      background: #FFFFFF;
-      color: #1C1917;
-      border: 1px solid #A8A29E;
+      background: var(--rp-card);
+      color: var(--rp-ink);
+      border: 1px solid var(--rp-border-strong);
       border-radius: 12px;
       overflow: hidden;
-      box-shadow: 0 12px 36px rgba(28, 25, 23, 0.24), 0 2px 6px rgba(28, 25, 23, 0.15);
+      box-shadow: 0 12px 36px var(--rp-shadow), 0 2px 6px var(--rp-shadow-soft);
     }
     .lightbox-titlebar {
       display: flex;
@@ -356,8 +404,8 @@ function ensureShadowUi(): ShadowRoot {
       justify-content: space-between;
       gap: 8px;
       padding: 0 8px 0 12px;
-      background: #FAFAF9;
-      border-bottom: 1px solid #D6D3D1;
+      background: var(--rp-subtle);
+      border-bottom: 1px solid var(--rp-border-strong);
       cursor: move;
       touch-action: none;
       user-select: none;
@@ -369,12 +417,12 @@ function ensureShadowUi(): ShadowRoot {
       border: 0; border-radius: 6px; background: transparent; color: inherit;
       font-size: 20px; cursor: pointer;
     }
-    .lightbox-titlebar button:hover, .lightbox-titlebar button:focus-visible { background: #FEF3C7; color: #1C1917; }
+    .lightbox-titlebar button:hover, .lightbox-titlebar button:focus-visible { background: var(--rp-goldsoft); color: var(--rp-ink); }
     .lightbox-img {
       flex: 1; min-height: 0; width: calc(100% - 20px); margin: 10px; padding: 8px;
       box-sizing: border-box; object-fit: contain;
       /* 论文插图多为透明底黑线，深色窗口里也保持浅色底才能看清。 */
-      background: #FFFFFF; border: 1px solid #E7E5E4; border-radius: 8px;
+      background: #FFFFFF; border: 1px solid var(--rp-border); border-radius: 8px;
     }
     .lightbox-cap {
       max-height: 30%; overflow: auto; padding: 0 12px 8px;
@@ -391,12 +439,7 @@ function ensureShadowUi(): ShadowRoot {
     [data-edge="nw"], [data-edge="se"] { width: 14px; height: 14px; cursor: nwse-resize; }
     [data-edge="se"]::after {
       content: ''; position: absolute; right: 4px; bottom: 4px; width: 5px; height: 5px;
-      border-right: 2px solid #A8A29E; border-bottom: 2px solid #A8A29E; border-bottom-right-radius: 2px;
-    }
-    @media (prefers-color-scheme: dark) {
-      .lightbox-window { background: #292524; color: #FAFAF9; border-color: #78716C; }
-      .lightbox-titlebar { background: #1C1917; border-color: #57534E; }
-      .lightbox-img { border-color: #57534E; }
+      border-right: 2px solid var(--rp-border-strong); border-bottom: 2px solid var(--rp-border-strong); border-bottom-right-radius: 2px;
     }
     .toast {
       position: fixed;
@@ -404,12 +447,12 @@ function ensureShadowUi(): ShadowRoot {
       left: 50%;
       transform: translateX(-50%);
       pointer-events: none;
-      background: #1C1917;
-      color: #FFFFFF;
+      background: var(--rp-ink);
+      color: var(--rp-card);
       font-size: 12px;
       padding: 7px 14px;
       border-radius: 999px;
-      box-shadow: 0 10px 28px rgba(28, 25, 23, 0.25);
+      box-shadow: 0 10px 28px var(--rp-shadow);
       display: none;
     }
     .snip-overlay {
@@ -426,18 +469,18 @@ function ensureShadowUi(): ShadowRoot {
       top: 18px;
       left: 50%;
       transform: translateX(-50%);
-      background: #1C1917;
-      color: #FFFFFF;
+      background: var(--rp-ink);
+      color: var(--rp-card);
       font-size: 12px;
       padding: 7px 14px;
       border-radius: 999px;
-      box-shadow: 0 10px 28px rgba(28, 25, 23, 0.28);
+      box-shadow: 0 10px 28px var(--rp-shadow);
       pointer-events: none;
     }
     .snip-box {
       position: fixed;
-      border: 2px solid #D97706;
-      background: rgba(254, 243, 199, 0.22);
+      border: 2px solid var(--rp-gold);
+      background: color-mix(in srgb, var(--rp-goldsoft) 35%, transparent);
       border-radius: 4px;
       pointer-events: none;
       display: none;
