@@ -11,6 +11,12 @@
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-78716C)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-78716C)
 
+[**立即在线试玩 →**](https://xxxpixel-x.github.io/RefPin/) *（无需安装，内置《Attention Is All You Need》示例）* · [**下载桌面版与浏览器扩展**](https://github.com/xxxpixel-x/RefPin/releases/latest)
+
+![RefPin 精读《Attention Is All You Need》：在第 5 页悬停 Figure 2 原位预览第 4 页插图，右侧钉板同时固定了 Table 1 与 Figure 1 并附带正文引用回链](./assets/hero-zh.png)
+
+*读到第 5 页时悬停 `Figure 2` 即可原位预览，右侧钉板并排固定跨页的 `Table 1`（第 6 页）和 `Figure 1`（第 3 页）并附带正文引用回链，「本页关联」还会自动列出当前页引用的图表。*
+
 ## 快速开始
 
 | 使用场景 | 入口 |
@@ -22,6 +28,24 @@
 ## 为什么做 RefPin？
 
 读到一半，作者让你看图 2、对照表 1，再把结果代入式 (3)。等翻齐了这几页，刚才读到哪一句往往已经忘了。遇到 [14]、(Vaswani et al., 2017)，或十页前定义过的缩写，也会有同样的问题。浮页把相关内容带到当前段落。确实需要跳页时，读完点一下就能回到刚才那一行。
+
+![核心交互演示：悬停引用预览 Figure 2 → 钉入右侧钉板 → 点击卡片跳到第 4 页原图 → 一键返回第 5 页刚才读到的位置](./assets/demo-workflow.gif)
+
+*悬停引用即可预览 → 一键钉入钉板 → 点击卡片跳去原页核对 → 一键返回刚才那一行（`Alt+←`）。*
+
+## 界面一览
+
+**一键左右双语对照翻译** — 原文与中文译文并排对照，完整保留插图、公式布局，译文段落中依然可以直接悬停或点击引用标签。
+
+![左右双语对照阅读《Attention Is All You Need》第 3 页，完整保留 Figure 1 架构图与可交互引用标签](./assets/feature-bilingual.png)
+
+**深色主题、论文索引与多浮窗放大对比** — 左侧按图、表、公式、术语和文献分类检索并查看正文回链；点击钉板中的任意插图可打开最多 6 个可拖拽缩放的放大浮窗，深色模式下支持一键切换「原色」查看。
+
+![深色护眼三栏工作区：左侧论文索引、中央原色放大浮窗预览 Figure 2、右侧钉板](./assets/feature-workspace-dark.png)
+
+**命令面板、高亮批注与暖纸护眼主题** — 按 `Ctrl/Cmd+K` 快速定位或钉住任意图表、公式、章节与文献（支持 `f2`、`[14]`、`:8`），支持浅色、暖纸与深色三种阅读主题。
+
+![暖纸护眼主题下的正文高亮与命令面板检索章节、公式、图表和参考文献](./assets/feature-command-sepia.png)
 
 ## 主要功能
 

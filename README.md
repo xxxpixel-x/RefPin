@@ -11,6 +11,12 @@ English | [简体中文](./README.zh-CN.md)
 ![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20%7C%20Linux-78716C)
 ![Chrome MV3](https://img.shields.io/badge/Chrome-MV3-78716C)
 
+[**Try the web reader online →**](https://xxxpixel-x.github.io/RefPin/) *(no install — opens with Attention Is All You Need)* · [**Download desktop & extension**](https://github.com/xxxpixel-x/RefPin/releases/latest)
+
+![RefPin reading Attention Is All You Need: hovering Figure 2 on page 5 previews page 4 in place while Table 1 and Figure 1 stay pinned in the side dock with citation backlinks](./assets/hero-en.png)
+
+*Hover `Figure 2` while reading page 5 to preview it in place, keep `Table 1` (p. 6) and `Figure 1` (p. 3) pinned beside the text with citation backlinks, and let current-page Auto-Sync surface cross-page figures automatically.*
+
 ## Quick start
 
 | How you read | Get started |
@@ -22,6 +28,24 @@ English | [简体中文](./README.zh-CN.md)
 ## Why RefPin?
 
 A paragraph mentions Fig. 2, compares it with Table 1, and applies Eq. (3). By the time you find all three, you’ve lost your place. The same thing happens with [14], (Vaswani et al., 2017), or an acronym defined ten pages earlier. RefPin brings the cited material to the passage. When you do follow a link, a return button takes you back to the line you were reading.
+
+![Workflow demo: hover a citation to preview Figure 2, pin it to the dock, click to jump to page 4, and return to the exact line on page 5](./assets/demo-workflow.gif)
+
+*Hover a citation to preview → pin it to the dock → click to jump to its source page → return to the exact line with one click (`Alt+←`).*
+
+## Feature highlights
+
+**One-click side-by-side bilingual translation** — Read the original paper and its translation side by side while preserving figures, equations, and interactive citation chips.
+
+![Side-by-side bilingual reading of Attention Is All You Need page 3 with Figure 1 preserved and clickable citation chips](./assets/feature-bilingual.png)
+
+**Dark theme, paper index & floating enlarged figures** — Browse all figures, tables, equations, glossary terms, and references with mention backlinks; click any pinned figure to open up to six draggable, resizable floating windows with **Original color** support.
+
+![Dark theme three-pane workspace showing Paper Index, floating enlarged Figure 2 in original color, and the Pin Dock](./assets/feature-workspace-dark.png)
+
+**Command palette, highlights & sepia eye-care theme** — Press `Ctrl/Cmd+K` to jump to or pin any figure, table, equation, section, or reference (`f2`, `[14]`, `:8`), and highlight passages in light, sepia, or dark themes.
+
+![Sepia theme showing text highlight and the Command Palette filtering sections, equations, figures, tables, and references](./assets/feature-command-sepia.png)
 
 ## Key features
 
